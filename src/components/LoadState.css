@@ -1,0 +1,9 @@
+.load-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  max-width: 24rem;
+  margin: 18vh auto 0;
+  padding: 0 1.5rem;
+  text-align: center;
+}

@@ -1,0 +1,32 @@
+.sign-in .theme-art {
+  height: 24vh;
+}
+.sign-in form {
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+  padding-top: 1.75rem;
+}
+.sign-in h1,
+.sign-in p {
+  margin: 0;
+}
+.sign-in-links {
+  display: flex;
+  justify-content: space-between;
+}
+@media (min-width: 60rem) {
+  .sign-in {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    min-height: 100%;
+  }
+  .sign-in .theme-art {
+    height: 100%;
+    min-height: 100vh;
+  }
+  .sign-in form {
+    width: 100%;
+  }
+}

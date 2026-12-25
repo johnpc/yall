@@ -1,0 +1,12 @@
+node_modules
+dist
+build-server
+coverage
+.amplify
+.features-gen
+playwright-report
+test-results
+ios
+android
+package-lock.json
+migrations

@@ -1,0 +1,20 @@
+.event-list,
+.event-links {
+  display: grid;
+  gap: 1rem;
+}
+.event-links {
+  margin-top: 0.75rem;
+}
+.event-links > h2 {
+  margin: 0;
+}
+.event-links ion-router-link {
+  border-radius: 1.25rem;
+}
+.event-replies {
+  font-weight: 600;
+}
+ion-title.display {
+  font-size: 1.625rem;
+}

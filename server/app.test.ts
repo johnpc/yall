@@ -1,0 +1,164 @@
+// @vitest-environment node
+import { createHash } from 'node:crypto';
+import { describe, expect, it, vi } from 'vitest';
+import { sampleInvite } from '../shared/testing/sampleInvite';
+import { createApp } from './app';
+import { memoryStore } from './testing/memoryStore';
+
+const invite = sampleInvite();
+const now = () => new Date('2027-01-11T12:00:00Z');
+const appFor = (change = {}, options = {}) =>
+  createApp({ store: memoryStore(sampleInvite(change)), now, ...options });
+const get = async (path: string, app = appFor()) => app.request(`http://yall.jpc.io${path}`);
+const TOKEN = 'a'.repeat(64);
+
+describe('the invite page', () => {
+  it('carries everything iMessage needs for its preview', async () => {
+    const page = await (await get(`/e/${invite.slug}`)).text();
+    expect(page).toContain('<meta property="og:title" content="Sunday supper" />');
+    expect(page).toContain('content="Sat, Jan 16, 7:00 PM · Our place"');
+    expect(page).toContain(`content="https://yall.jpc.io/og/${invite.slug}/${invite.version}.png"`);
+  });
+
+  it('is cached at the edge and allows only its own script', async () => {
+    const response = await get(`/e/${invite.slug}`);
+    expect(response.headers.get('cache-control')).toContain('s-maxage=30');
+    const script = /<script type="module">(.*?)<\/script>/s.exec(await response.text())?.[1] ?? '';
+    const hash = createHash('sha256').update(script).digest('base64');
+    expect(response.headers.get('content-security-policy')).toContain(
+      `script-src 'sha256-${hash}'`,
+    );
+  });
+
+  it('escapes what the host typed', async () => {
+    const page = await (
+      await get(`/e/${invite.slug}`, appFor({ title: '<script>alert(1)</script>"' }))
+    ).text();
+    expect(page).not.toContain('<script>alert(1)');
+    expect(page).toContain('&lt;script&gt;alert(1)&lt;/script&gt;&quot;');
+  });
+
+  it('stops taking replies once canceled or over', async () => {
+    const canceled = await (await get(`/e/${invite.slug}`, appFor({ canceled: true }))).text();
+    expect(canceled).toContain('This event is canceled');
+    expect(canceled).not.toContain('data-status="going"');
+    const over = await (
+      await get(`/e/${invite.slug}`, appFor({}, { now: () => new Date('2027-02-01T00:00:00Z') }))
+    ).text();
+    expect(over).toContain('This event has ended');
+    expect(over).not.toContain('data-status="going"');
+  });
+
+  it('leaves out what the host didn’t fill in', async () => {
+    const page = await (
+      await get(`/e/${invite.slug}`, appFor({ locationName: '', address: '', description: '' }))
+    ).text();
+    expect(page).not.toContain('<dt>Where</dt>');
+    expect(page).not.toContain('class="about"');
+  });
+
+  it('offers the App Clip once the app has a store ID', async () => {
+    expect(await (await get(`/e/${invite.slug}`)).text()).not.toContain('apple-itunes-app');
+    expect(
+      await (await get(`/e/${invite.slug}`, appFor({}, { appStoreId: '42' }))).text(),
+    ).toContain('app-id=42, app-clip-bundle-id=com.johncorser.yall.Clip');
+  });
+
+  it.each(['/e/nope', '/e/nope/calendar.ics', '/og/nope/1.png', '/e'])(
+    'says so when %s is unknown',
+    async (path) => {
+      const response = await get(path);
+      expect(response.status).toBe(404);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.text()).toContain('No invite here');
+    },
+  );
+});
+
+it('serves a calendar file', async () => {
+  const response = await get(`/e/${invite.slug}/calendar.ics`);
+  expect(response.headers.get('content-type')).toContain('text/calendar');
+  expect(await response.text()).toContain(`URL:https://yall.jpc.io/e/${invite.slug}`);
+});
+
+it.each([
+  ['Sunday supper', 'supper'],
+  ['A considerably longer event name that wraps', 'porch'],
+  ['The longest name a host could reasonably type into the title field here', 'snow'],
+])('draws a 1200×630 preview for "%s"', async (title, theme) => {
+  const response = await get(`/og/${invite.slug}/${invite.version}.png`, appFor({ title, theme }));
+  const png = Buffer.from(await response.arrayBuffer());
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  expect(response.headers.get('cache-control')).toContain('immutable');
+});
+
+it('never pins an outdated preview address', async () => {
+  const response = await get(`/og/${invite.slug}/1.png`, appFor({ canceled: true }));
+  expect(response.headers.get('cache-control')).not.toContain('immutable');
+});
+
+it('claims invites for the app, the App Clip and saved passwords', async () => {
+  const response = await get('/.well-known/apple-app-site-association');
+  expect(response.headers.get('content-type')).toContain('application/json');
+  expect(await response.json()).toMatchObject({
+    appclips: { apps: ['JW5SC3NYUV.com.johncorser.yall.Clip'] },
+  });
+});
+
+describe('the API', () => {
+  const reply = { name: 'Ana', status: 'going', partySize: 2, note: '' };
+  const send = (app: ReturnType<typeof createApp>, body: string, token = TOKEN) =>
+    app.request(`/api/invites/${invite.slug}/rsvp`, {
+      method: 'POST',
+      body,
+      headers: { 'x-guest-token': token },
+    });
+
+  it('saves a reply and gives it back to the same guest only', async () => {
+    const app = appFor();
+    expect((await send(app, JSON.stringify(reply))).status).toBe(200);
+    const read = async (token: string) =>
+      (
+        await app.request(`/api/invites/${invite.slug}`, { headers: { 'x-guest-token': token } })
+      ).json();
+    expect(await read(TOKEN)).toMatchObject({ reply, invite: { slug: invite.slug } });
+    expect(await read('b'.repeat(64))).toMatchObject({ reply: null });
+  });
+
+  it('refuses malformed replies and tokens', async () => {
+    expect((await send(appFor(), 'not json')).status).toBe(400);
+    expect((await send(appFor(), JSON.stringify({ ...reply, name: '' }))).status).toBe(400);
+    expect((await send(appFor(), JSON.stringify(reply), 'short')).status).toBe(400);
+    expect(
+      (await send(appFor(), JSON.stringify({ ...reply, note: 'x'.repeat(5000) }))).status,
+    ).toBe(413);
+  });
+
+  it('passes on why an event isn’t taking replies', async () => {
+    const response = await send(
+      createApp({ store: memoryStore(invite, 'event_canceled') }),
+      JSON.stringify(reply),
+    );
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'event_canceled' });
+  });
+
+  it('is never cached', async () => {
+    expect((await get(`/api/invites/${invite.slug}`)).headers.get('cache-control')).toBe(
+      'private, no-store',
+    );
+    expect((await get('/api/invites/nope')).status).toBe(404);
+  });
+
+  it('hides backend faults from guests', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const store = {
+      ...memoryStore(invite),
+      find: () => Promise.reject(new Error('database password is hunter2')),
+    };
+    const response = await createApp({ store }).request(`/e/${invite.slug}`);
+    expect(response.status).toBe(500);
+    expect(await response.text()).not.toContain('hunter2');
+    expect(log).toHaveBeenCalled();
+  });
+});

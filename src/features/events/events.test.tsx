@@ -1,0 +1,132 @@
+import { screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
+import { sampleEvent } from '../../testing/sampleEvent';
+import * as authApi from '../auth/authApi';
+import * as eventsApi from './eventsApi';
+
+vi.mock('../../lib/backend', () => ({ backend: {} }));
+const confirmLast = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/useConfirm', () => ({
+  useConfirm: () => (question: { onConfirm: () => void }) => {
+    confirmLast(question);
+    question.onConfirm();
+  },
+}));
+
+const event = sampleEvent();
+
+beforeEach(() => {
+  vi.spyOn(authApi, 'fetchHost').mockResolvedValue({
+    id: 'host-1',
+    name: 'June Park',
+    email: 'june@example.com',
+  });
+  vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([event]);
+});
+
+describe('the event list', () => {
+  it('shows each event with its replies', async () => {
+    renderApp();
+    expect(await screen.findByText('Sunday supper')).toBeInTheDocument();
+    expect(screen.getByText('2 going')).toBeInTheDocument();
+    expect(screen.getByText('Coming up')).toBeInTheDocument();
+  });
+
+  it('invites a new host to create something', async () => {
+    vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([]);
+    renderApp();
+    expect(await screen.findByText('Who’s coming over?')).toBeInTheDocument();
+  });
+
+  it('recovers from a failed load', async () => {
+    vi.spyOn(eventsApi, 'fetchEvents').mockRejectedValueOnce(new Error('offline'));
+    renderApp();
+    await tap('Try again');
+    expect(await screen.findByText('Sunday supper')).toBeInTheDocument();
+  });
+});
+
+describe('an event', () => {
+  it('shows who replied and what they said', async () => {
+    renderApp('/events/event-1');
+    expect(await screen.findByText('Ana Ruiz')).toBeInTheDocument();
+    expect(screen.getByText('Bringing salad')).toBeInTheDocument();
+    expect(screen.getByText('See it as a guest')).toHaveAttribute(
+      'href',
+      expect.stringContaining('/e/abc123def456'),
+    );
+  });
+
+  it('cancels on tap, before the server answers', async () => {
+    const update = vi.spyOn(eventsApi, 'updateEvent').mockReturnValue(new Promise(() => undefined));
+    renderApp('/events/event-1');
+    await tap('Cancel event');
+    expect(await screen.findByText('Bring event back')).toBeInTheDocument();
+    expect(update.mock.calls[0]?.[0]).toEqual({ id: 'event-1', change: { canceled: true } });
+  });
+
+  it('puts things back when the server refuses', async () => {
+    vi.spyOn(eventsApi, 'updateEvent').mockRejectedValue(new Error('no'));
+    renderApp('/events/event-1');
+    await tap('Cancel event');
+    await waitFor(() => expect(screen.getByText('Cancel event')).toBeInTheDocument());
+  });
+
+  it('removes a reply', async () => {
+    const remove = vi.spyOn(eventsApi, 'removeRsvp').mockResolvedValue();
+    renderApp('/events/event-1');
+    await tap('Remove');
+    await waitFor(() => expect(screen.queryByText('Ana Ruiz')).not.toBeInTheDocument());
+    expect(remove.mock.calls[0]?.[0]).toEqual({ eventId: 'event-1', rsvpId: 'rsvp-1' });
+  });
+
+  it('deletes the event', async () => {
+    const remove = vi.spyOn(eventsApi, 'deleteEvent').mockResolvedValue();
+    renderApp('/events/event-1');
+    await tap('Delete event');
+    await waitFor(() => expect(remove.mock.calls[0]?.[0]).toBe('event-1'));
+    expect(confirmLast).toHaveBeenCalledWith(
+      expect.objectContaining({ header: 'Delete Sunday supper?' }),
+    );
+  });
+
+  it('says when an event is gone', async () => {
+    renderApp('/events/nope');
+    expect(await screen.findByText('That event is gone')).toBeInTheDocument();
+  });
+});
+
+describe('the event form', () => {
+  it('creates an event and opens it', async () => {
+    const created = sampleEvent({ id: 'event-2', title: 'Porch hang', rsvps: [] });
+    const create = vi.spyOn(eventsApi, 'createEvent').mockResolvedValue(created);
+    renderApp('/new');
+    await screen.findByText('Look');
+    submitForm();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Give your event a name.');
+    typeInto('Event name', 'Porch hang');
+    await tap('Porch');
+    submitForm();
+    await waitFor(() => expect(window.location.pathname).toBe('/events/event-2'));
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      title: 'Porch hang',
+      host_name: 'June Park',
+      theme: 'porch',
+    });
+  });
+
+  it('saves an edit', async () => {
+    const update = vi.spyOn(eventsApi, 'updateEvent').mockResolvedValue();
+    renderApp('/events/event-1/edit');
+    await screen.findByText('Save changes');
+    typeInto('Details (optional)', 'Bring a chair');
+    submitForm();
+    await waitFor(() =>
+      expect(update.mock.calls[0]?.[0]).toMatchObject({
+        id: 'event-1',
+        change: { description: 'Bring a chair', title: 'Sunday supper' },
+      }),
+    );
+  });
+});

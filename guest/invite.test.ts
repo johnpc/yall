@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderInvitePage } from '../server/invitePage';
+import type { Invite, Rsvp } from '../shared/invite';
+import { sampleInvite } from '../shared/testing/sampleInvite';
+import { describeGuests } from './guestList';
+import { startInvite } from './invite';
+import { guestToken } from './replies';
+
+const NOW = new Date('2027-01-11T12:00:00Z');
+const saved: Rsvp = { name: 'Rae', status: 'maybe', partySize: 3, note: 'Late' };
+const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
+const text = (selector: string) => document.querySelector(selector)?.textContent;
+const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+async function openPage(answers: Array<Response | Error>, invite: Invite = sampleInvite()) {
+  const page = new DOMParser().parseFromString(
+    String(await renderInvitePage(sampleInvite(), 'https://yall.jpc.io/e/x', NOW)),
+    'text/html',
+  );
+  document.body.replaceWith(document.importNode(page.body, true));
+  const fetch = vi.fn(async (..._call: Parameters<typeof globalThis.fetch>) => {
+    const answer = answers.shift() ?? json({ invite, reply: null });
+    if (answer instanceof Error) throw answer;
+    return answer;
+  });
+  vi.stubGlobal('fetch', fetch);
+  await startInvite();
+  return fetch;
+}
+
+const choose = (status: string) =>
+  document.querySelector<HTMLButtonElement>(`[data-status=${status}]`)?.click();
+async function sendForm(name: string) {
+  const input = document.querySelector<HTMLInputElement>('[name=name]');
+  if (input) input.value = name;
+  document.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+  await settle();
+}
+
+beforeEach(() => {
+  // jsdom has neither modal dialogs nor the Web Animations API.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  const flight = { onfinish: null };
+  Object.assign(Element.prototype, { animate: vi.fn(() => flight) });
+});
+
+describe('the invite script', () => {
+  it('shows who’s going and restores this guest’s reply', async () => {
+    await openPage([json({ invite: sampleInvite(), reply: saved })]);
+    expect(text('#guests')).toBe('3 goingAna and Ben');
+    expect(text('#reply-state')).toContain('You’re a maybe');
+    expect(document.querySelector('[data-status=maybe]')).toHaveAttribute('aria-pressed', 'true');
+    expect(document.querySelector<HTMLInputElement>('[name=name]')?.value).toBe('Rae');
+  });
+
+  it('keeps the guest list hidden when the host turned it off', async () => {
+    await openPage([], sampleInvite({ showGuestList: false }));
+    expect(document.querySelector('#guests')).toHaveAttribute('hidden');
+  });
+
+  it('sends a reply and offers the calendar', async () => {
+    const fetch = await openPage([json({ invite: sampleInvite(), reply: null }), json({})]);
+    choose('going');
+    expect(document.querySelector('dialog')?.open).toBe(true);
+    await sendForm('Ana');
+    expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toEqual({
+      name: 'Ana',
+      status: 'going',
+      partySize: 1,
+      note: '',
+    });
+    expect(document.querySelector('dialog')?.open).toBe(false);
+    expect(text('#reply-state')).toContain('You’re going');
+    expect(document.querySelector('#save-date')).not.toHaveAttribute('hidden');
+  });
+
+  it('asks for a headcount only from guests who might come', async () => {
+    await openPage([]);
+    choose('no');
+    expect(document.querySelector('#party')).toHaveAttribute('hidden');
+    document.querySelector<HTMLButtonElement>('#close-sheet')?.click();
+    expect(document.querySelector('dialog')?.open).toBe(false);
+  });
+
+  it.each([
+    [json({ error: 'event_canceled' }, 409), 'The host canceled this event.'],
+    [new TypeError('offline'), 'Your reply didn’t send. Check your connection and try again.'],
+  ])('explains a reply that didn’t go through', async (answer, message) => {
+    await openPage([json({ invite: sampleInvite(), reply: null }), answer]);
+    choose('going');
+    await sendForm('Ana');
+    expect(text('#reply-error')).toBe(message);
+    expect(document.querySelector('dialog')?.open).toBe(true);
+  });
+
+  it('still works as a plain page when the live data can’t load', async () => {
+    await openPage([json({}, 500)]);
+    expect(text('h1')).toBe('Sunday supper');
+    expect(document.querySelector('#guests')).toHaveAttribute('hidden');
+  });
+
+  it('reloads an outdated page once', async () => {
+    const newer = sampleInvite({ version: 1 });
+    sessionStorage.setItem('yall:reloaded:1', '1');
+    await openPage([], newer);
+    expect(text('#guests')).toContain('3 going');
+  });
+});
+
+it('keeps one unguessable token per device', () => {
+  const token = guestToken(localStorage);
+  expect(token).toMatch(/^[0-9a-f]{64}$/);
+  expect(guestToken(localStorage)).toBe(token);
+});
+
+it('shortens a long guest list', () => {
+  expect(describeGuests(['Ana', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal'])).toBe(
+    'Ana, Ben, Cy, Dee, Eve, Fay and 2 more',
+  );
+});

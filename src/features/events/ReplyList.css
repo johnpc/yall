@@ -1,0 +1,30 @@
+.reply-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 1rem 0;
+  border-block: 1px solid var(--yall-line);
+}
+.reply-totals dd {
+  margin: 0;
+  font-size: 2.5rem;
+}
+.replies h2 {
+  margin-top: 1.75rem;
+}
+.replies ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.replies li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--yall-line);
+}
+.replies li p {
+  margin: 0.125rem 0 0;
+}

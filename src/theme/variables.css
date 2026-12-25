@@ -1,0 +1,106 @@
+@font-face {
+  font-family: Display;
+  src: url('/fonts/bricolage-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Body;
+  src: url('/fonts/instrument-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Body;
+  src: url('/fonts/instrument-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --ion-font-family: Body, ui-sans-serif, system-ui, sans-serif;
+  --ion-color-primary: #c8371f;
+  --ion-color-primary-rgb: 200, 55, 31;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #a82d18;
+  --ion-color-primary-tint: #d1492f;
+  --yall-link: #a82d18;
+  --yall-muted: #6b5752;
+  --yall-card: #f6efec;
+  --yall-line: #dfd2cd;
+  --ion-background-color: #ffffff;
+  --ion-background-color-rgb: 255, 255, 255;
+  --ion-text-color: #2a1411;
+  --ion-text-color-rgb: 42, 20, 17;
+  --ion-toolbar-background: #ffffff;
+  --ion-item-background: transparent;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --yall-link: #ff9a80;
+  --yall-muted: #c3aba4;
+  --yall-card: #2a1e1b;
+  --yall-line: #4b3732;
+  --ion-background-color: #1a1210;
+  --ion-background-color-rgb: 26, 18, 16;
+  --ion-text-color: #fbeee9;
+  --ion-text-color-rgb: 251, 238, 233;
+  --ion-toolbar-background: #1a1210;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--ion-background-color);
+}
+h1,
+h2,
+.display {
+  font-family: Display, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: 2.25rem;
+}
+h2 {
+  font-size: 1.375rem;
+}
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem calc(3rem + env(safe-area-inset-bottom));
+}
+.muted {
+  color: var(--yall-muted);
+}
+ion-toolbar {
+  --border-width: 0 !important;
+}
+ion-header ion-toolbar:first-of-type {
+  padding-top: max(var(--ion-safe-area-top, 0px), env(safe-area-inset-top, 0px));
+}
+ion-button {
+  --border-radius: 0.875rem;
+  --box-shadow: none;
+  min-height: 3rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+ion-button[fill='clear'],
+ion-button.button-clear {
+  --color: var(--yall-link);
+}
+ion-input.field,
+ion-textarea.field {
+  --background: var(--yall-card);
+  --border-radius: 0.75rem;
+  --padding-start: 0.875rem;
+  --padding-end: 0.875rem;
+  --highlight-color-focused: var(--ion-color-primary);
+}

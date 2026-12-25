@@ -1,0 +1,19 @@
+{
+  "name": "yall",
+  "short_name": "yall",
+  "description": "Create an event, text the link, watch the RSVPs roll in.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#c8371f",
+  "theme_color": "#c8371f",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

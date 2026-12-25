@@ -1,0 +1,37 @@
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.theme-picker legend {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+.theme-picker label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.theme-picker input {
+  position: absolute;
+  opacity: 0;
+}
+.theme-picker .theme-art {
+  height: 4.5rem;
+  border-radius: 0.75rem;
+}
+.theme-picker input:checked + .theme-art {
+  outline: 3px solid var(--ion-text-color);
+  outline-offset: 2px;
+}
+.theme-picker input:focus-visible + .theme-art {
+  outline: 3px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+.theme-picker input:checked ~ span {
+  font-weight: 600;
+}

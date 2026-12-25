@@ -1,0 +1,39 @@
+Feature: Replying to an invite
+  Guests open a link from a text message and reply without an account.
+
+  Background:
+    Given a host is throwing "Porch hang" at "Our place"
+
+  Scenario: A guest says they're going
+    When a guest opens the invite
+    Then they see "Porch hang" and "Our place"
+    When they reply "Going" as "Rae Kim" with a party of 2
+    Then the invite says "You’re going. See you there!"
+    And the guest list shows "2 going" with "Rae"
+
+  Scenario: A guest changes their mind
+    When a guest opens the invite
+    And they reply "Going" as "Rae Kim" with a party of 2
+    And they come back later
+    Then the invite says "You’re going. See you there!"
+    When they change their reply to "Can’t go"
+    Then the invite says "You can’t go. Change it any time."
+    And the guest list is empty
+
+  Scenario: A guest saves the date with reminders
+    When a guest opens the invite
+    Then the calendar file has "SUMMARY:Porch hang" and reminders "-P1D" and "-PT2H"
+
+  Scenario: The link has a rich preview for iMessage
+    When a guest opens the invite
+    Then the link preview is titled "Porch hang" with a 1200 by 630 image
+
+  Scenario: The host cancels
+    Given the host cancels the event
+    When a guest opens the invite
+    Then they see "This event is canceled"
+    And they can't reply
+
+  Scenario: The link is wrong
+    When someone opens an invite that doesn't exist
+    Then they see "No invite here"

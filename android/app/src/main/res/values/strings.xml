@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">yall</string>
+    <string name="title_activity_main">yall</string>
+    <string name="package_name">com.johncorser.yall</string>
+    <string name="custom_url_scheme">com.johncorser.yall</string>
+</resources>

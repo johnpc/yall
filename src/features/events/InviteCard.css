@@ -1,0 +1,17 @@
+.invite-card {
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+.invite-card .theme-art {
+  height: 7.5rem;
+}
+.invite-card-text {
+  padding: 0.875rem 1.125rem 1.125rem;
+}
+.invite-card h2 {
+  margin: 0 0 0.375rem;
+  font-size: 1.625rem;
+}
+.invite-card p {
+  margin: 0;
+}

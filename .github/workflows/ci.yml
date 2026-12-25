@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run quality
+
+  acceptance:
+    # The real backend, in Docker, with no AWS credentials.
+    name: Acceptance (${{ matrix.area.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        area:
+          - name: guest
+            paths: .features-gen/e2e/features/guest
+          - name: host
+            paths: .features-gen/e2e/features/host
+    env:
+      AWS_AMPLIFY_TELEMETRY: '0'
+      AWS_REGION: us-west-2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install the latest AWS CLI (it carries `amplifygen3`)
+        run: |
+          curl -sSf https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o "$RUNNER_TEMP/aws.zip"
+          unzip -q "$RUNNER_TEMP/aws.zip" -d "$RUNNER_TEMP"
+          sudo "$RUNNER_TEMP/aws/install" --update
+      - run: npx playwright install --with-deps chromium
+      - run: npx bddgen && npx playwright test --trace off ${{ matrix.area.paths }}
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-${{ matrix.area.name }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

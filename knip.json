@@ -1,0 +1,5 @@
+{
+  "entry": ["guest/main.ts", "scripts/*.mjs", "e2e/steps/*.ts"],
+  "project": ["{src,shared,server,guest,e2e}/**/*.{ts,tsx}", "scripts/*.mjs", "*.ts"],
+  "ignoreDependencies": ["@aws-amplifygen3/adapter-nodejs"]
+}

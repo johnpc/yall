@@ -1,0 +1,73 @@
+import { Hono, type Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { toIcs } from '../shared/calendar';
+import { createApi } from './api';
+import { APPLE_APP_SITE_ASSOCIATION } from './appleAppSite';
+import { INVITE_CSP, renderInvitePage } from './invitePage';
+import type { InviteStore } from './inviteStore';
+import { notFoundPage } from './notFoundPage';
+
+/** Served from the edge for 30 s, then refreshed behind the next visitor's back. */
+const EDGE_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=3600';
+/** The version is in the path, so an edit changes the URL instead of the content. */
+const FOREVER = 'public, max-age=31536000, immutable';
+
+/** The address guests use. TLS ends at the platform's proxy, so only localhost is plain HTTP. */
+function inviteUrl(c: Context, slug: string): string {
+  const url = new URL(`/e/${slug}`, c.req.url);
+  if (url.hostname !== 'localhost') url.protocol = 'https:';
+  return url.href;
+}
+
+export interface AppOptions {
+  store: InviteStore;
+  now?: () => Date;
+  appStoreId?: string;
+}
+
+export function createApp({ store, now = () => new Date(), appStoreId }: AppOptions): Hono {
+  const app = new Hono();
+
+  const notFound = (c: Context) => c.html(notFoundPage, 404, { 'cache-control': 'no-store' });
+
+  app.get('/e/:slug', async (c) => {
+    const invite = await store.find(c.req.param('slug'));
+    if (!invite) return notFound(c);
+    return c.html(renderInvitePage(invite, inviteUrl(c, invite.slug), now(), appStoreId), 200, {
+      'cache-control': EDGE_CACHE,
+      'content-security-policy': INVITE_CSP,
+      'referrer-policy': 'no-referrer',
+    });
+  });
+
+  app.get('/e/:slug/calendar.ics', async (c) => {
+    const invite = await store.find(c.req.param('slug'));
+    if (!invite) return notFound(c);
+    return c.body(toIcs(invite, inviteUrl(c, invite.slug)), 200, {
+      'content-type': 'text/calendar; charset=utf-8',
+      'content-disposition': 'inline; filename="invite.ics"',
+      'cache-control': EDGE_CACHE,
+    });
+  });
+
+  app.get('/og/:slug/:version', async (c) => {
+    const invite = await store.find(c.req.param('slug'));
+    if (!invite) return notFound(c);
+    const { renderPreviewImage } = await import('./previewImage');
+    const current = c.req.param('version') === `${invite.version}.png`;
+    return c.body(await renderPreviewImage(invite), 200, {
+      'content-type': 'image/png',
+      'cache-control': current ? FOREVER : EDGE_CACHE,
+    });
+  });
+
+  app.get('/.well-known/apple-app-site-association', (c) => c.json(APPLE_APP_SITE_ASSOCIATION));
+  app.route('/api', createApi(store));
+  app.notFound(notFound);
+  app.onError((error, c) => {
+    if (error instanceof HTTPException) return error.getResponse();
+    console.error(`${c.req.method} ${c.req.path}`, error);
+    return c.json({ error: 'server_error' }, 500, { 'cache-control': 'no-store' });
+  });
+  return app;
+}

@@ -1,0 +1,24 @@
+{
+  "name": "yall",
+  "env": {
+    "production": {},
+    "preview": {},
+  },
+  // The Node server owns the guest-facing paths; everything else is the static host app.
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx adapter-nodejs build --entrypoint build-server/main.js --route /e --route /api --route /og --route /.well-known --static-dir dist",
+    "output_directory": ".amplify",
+  },
+  "spa_fallback": "/index.html",
+  "backend": {
+    "auth": {
+      "appName": "yall",
+      "emailAndPassword": {
+        "enabled": true,
+      },
+      // The native app's web view.
+      "trustedOrigins": ["capacitor://localhost"],
+    },
+  },
+}

@@ -1,0 +1,69 @@
+import { isJsonObject, readNumber, readString, readStrings, type Json } from './json';
+
+const RSVP_STATUSES = ['going', 'maybe', 'no'] as const;
+export type RsvpStatus = (typeof RSVP_STATUSES)[number];
+
+/** What a guest sees: exactly the fields `get_invite` returns. */
+export interface Invite {
+  slug: string;
+  title: string;
+  hostName: string;
+  description: string;
+  locationName: string;
+  address: string;
+  startsAt: string;
+  endsAt: string;
+  timeZone: string;
+  theme: string;
+  canceled: boolean;
+  /** Changes whenever the host edits; keys the preview image and stale-page check. */
+  version: number;
+  showGuestList: boolean;
+  goingCount: number;
+  guests: string[];
+}
+
+export interface Rsvp {
+  name: string;
+  status: RsvpStatus;
+  partySize: number;
+  note: string;
+}
+
+export const MAX_PARTY = 20;
+
+export function isRsvpStatus(value: Json | undefined): value is RsvpStatus {
+  return RSVP_STATUSES.some((status) => status === value);
+}
+
+export function parseInvite(value: Json): Invite | null {
+  if (!isJsonObject(value) || !readString(value, 'slug')) return null;
+  return {
+    slug: readString(value, 'slug'),
+    title: readString(value, 'title'),
+    hostName: readString(value, 'hostName'),
+    description: readString(value, 'description'),
+    locationName: readString(value, 'locationName'),
+    address: readString(value, 'address'),
+    startsAt: readString(value, 'startsAt'),
+    endsAt: readString(value, 'endsAt'),
+    timeZone: readString(value, 'timeZone'),
+    theme: readString(value, 'theme'),
+    canceled: value.canceled === true,
+    version: readNumber(value, 'version'),
+    showGuestList: value.showGuestList === true,
+    goingCount: readNumber(value, 'goingCount'),
+    guests: readStrings(value, 'guests'),
+  };
+}
+
+/** A usable reply, or null when a field is missing or out of range. */
+export function parseRsvp(value: Json): Rsvp | null {
+  if (!isJsonObject(value) || !isRsvpStatus(value.status)) return null;
+  const name = readString(value, 'name').trim();
+  const partySize = readNumber(value, 'partySize');
+  const note = readString(value, 'note').trim();
+  const sized = Number.isInteger(partySize) && partySize >= 1 && partySize <= MAX_PARTY;
+  if (!name || name.length > 60 || note.length > 280 || !sized) return null;
+  return { name, status: value.status, partySize, note };
+}

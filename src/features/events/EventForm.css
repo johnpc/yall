@@ -1,0 +1,13 @@
+.event-form {
+  display: grid;
+  gap: 1.25rem;
+}
+.event-times {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 36rem) {
+  .event-times {
+    grid-template-columns: 1fr 1fr;
+  }
+}

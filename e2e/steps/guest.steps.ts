@@ -1,0 +1,87 @@
+import { expect, type Page } from '@playwright/test';
+import { createBdd } from 'playwright-bdd';
+import { throwEvent } from '../support/backend';
+import { test } from '../support/fixtures';
+
+const { Given, When, Then } = createBdd(test);
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** The page shows live data only after its script has run and the API answered. */
+async function openInvite(page: Page, slug: string) {
+  const live = page.waitForResponse((response) => response.url().endsWith(`/api/invites/${slug}`));
+  await page.goto(`/e/${slug}`);
+  await live;
+}
+
+Given(
+  'a host is throwing {string} at {string}',
+  async ({ world }, title: string, place: string) => {
+    Object.assign(world, await throwEvent(title, place));
+  },
+);
+Given('the host cancels the event', async ({ world }) => world.cancel());
+
+When('a guest opens the invite', async ({ page, world }) => openInvite(page, world.slug));
+When('they come back later', async ({ page, world }) => openInvite(page, world.slug));
+When("someone opens an invite that doesn't exist", async ({ page }) => {
+  await page.goto('/e/nope');
+});
+When(
+  'they reply {string} as {string} with a party of {int}',
+  async ({ page }, answer: string, name: string, size: number) => {
+    await button(page, answer).click();
+    await page.getByLabel('Your name').fill(name);
+    await page.getByLabel('How many of you?').selectOption(String(size));
+    await button(page, 'Send reply').click();
+  },
+);
+When('they change their reply to {string}', async ({ page }, answer: string) => {
+  await button(page, answer).click();
+  await button(page, 'Send reply').click();
+});
+
+Then('they see {string}', async ({ page }, text: string) => {
+  await expect(page.getByText(text).first()).toBeVisible();
+});
+Then('they see {string} and {string}', async ({ page }, title: string, place: string) => {
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByText(place)).toBeVisible();
+});
+Then('the invite says {string}', async ({ page }, text: string) => {
+  await expect(page.getByRole('status')).toHaveText(text);
+});
+Then(
+  'the guest list shows {string} with {string}',
+  async ({ page }, count: string, name: string) => {
+    await expect(page.locator('#guests')).toHaveText(`${count}${name}`);
+  },
+);
+Then('the guest list is empty', async ({ page }) => {
+  await expect(page.locator('#guests')).toBeHidden();
+});
+Then("they can't reply", async ({ page }) => {
+  await expect(button(page, 'Going')).toHaveCount(0);
+});
+Then(
+  'the calendar file has {string} and reminders {string} and {string}',
+  async ({ page }, summary: string, day: string, hours: string) => {
+    const href = await page
+      .getByRole('link', { name: 'Add to calendar' })
+      .first()
+      .getAttribute('href');
+    const file = await (await page.request.get(href ?? '')).text();
+    for (const line of [summary, `TRIGGER:${day}`, `TRIGGER:${hours}`])
+      expect(file).toContain(line);
+  },
+);
+Then(
+  'the link preview is titled {string} with a {int} by {int} image',
+  async ({ page }, title: string, width: number, height: number) => {
+    const meta = (name: string) =>
+      page.locator(`meta[property="og:${name}"]`).getAttribute('content');
+    expect(await meta('title')).toBe(title);
+    const png = await (await page.request.get((await meta('image')) ?? '')).body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width, height]);
+  },
+);

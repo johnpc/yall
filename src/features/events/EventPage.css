@@ -1,0 +1,9 @@
+.event-page {
+  display: grid;
+  gap: 1.25rem;
+}
+.share-panel > div,
+.event-page footer {
+  display: flex;
+  justify-content: space-between;
+}

@@ -1,0 +1,57 @@
+import {
+  IonBackButton,
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonLabel,
+  IonPage,
+  IonSegment,
+  IonSegmentButton,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/react';
+import { useSettings } from './useSettings';
+import './SettingsPage.css';
+
+const LABELS = { system: 'System', light: 'Light', dark: 'Dark' } as const;
+
+export function SettingsPage() {
+  const { appearance, appearances, chooseAppearance, email, signOut } = useSettings();
+  return (
+    <IonPage>
+      <IonHeader className="ion-no-border">
+        <IonToolbar>
+          <IonButtons slot="start">
+            <IonBackButton defaultHref="/" text="Events" />
+          </IonButtons>
+          <IonTitle>Settings</IonTitle>
+        </IonToolbar>
+      </IonHeader>
+      <IonContent>
+        <div className="page settings">
+          <section>
+            <h2>Appearance</h2>
+            <IonSegment
+              value={appearance}
+              onIonChange={(event) => chooseAppearance(event.detail.value)}
+            >
+              {appearances.map((option) => (
+                <IonSegmentButton key={option} value={option}>
+                  <IonLabel>{LABELS[option]}</IonLabel>
+                </IonSegmentButton>
+              ))}
+            </IonSegment>
+          </section>
+          <section>
+            <h2>Account</h2>
+            <p>{email}</p>
+            <IonButton fill="outline" onClick={signOut}>
+              Sign out
+            </IonButton>
+          </section>
+        </div>
+      </IonContent>
+    </IonPage>
+  );
+}
