@@ -1,12 +1,20 @@
 import { IonButton } from '@ionic/react';
+import { eventPhase, isOpen } from '../../../shared/phase';
 import type { HostEvent } from './eventsApi';
 import { groupReplies } from './summary';
 import { useRemoveReply } from './useRemoveReply';
 import './ReplyList.css';
 
+/** Nothing yet, and whether more can still come. */
+const NO_REPLIES = {
+  open: 'No replies yet. They show up here as they come in.',
+  closed: 'No one replied.',
+};
+
 export function ReplyList({ event }: { event: HostEvent }) {
   const confirmRemove = useRemoveReply();
   const groups = groupReplies(event.rsvps);
+  const open = isOpen(eventPhase(event, new Date()));
   return (
     <section className="replies">
       <dl className="reply-totals">
@@ -17,9 +25,7 @@ export function ReplyList({ event }: { event: HostEvent }) {
           </div>
         ))}
       </dl>
-      {!event.rsvps.length && (
-        <p className="muted">No replies yet. They show up here as they come in.</p>
-      )}
+      {!event.rsvps.length && <p className="muted">{open ? NO_REPLIES.open : NO_REPLIES.closed}</p>}
       {groups.map(
         (group) =>
           group.rsvps.length > 0 && (

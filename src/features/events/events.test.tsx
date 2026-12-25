@@ -124,11 +124,16 @@ describe('an event', () => {
   });
 
   it('stops offering the invite once the event has ended', async () => {
-    const ended = sampleEvent({ startsAt: '2020-01-01T00:00:00Z', endsAt: '2020-01-01T03:00:00Z' });
+    const ended = sampleEvent({
+      startsAt: '2020-01-01T00:00:00Z',
+      endsAt: '2020-01-01T03:00:00Z',
+      rsvps: [],
+    });
     vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([ended]);
     renderApp('/events/event-1');
     expect(await screen.findByText('Ended')).toBeInTheDocument();
     expect(screen.getByText(/no longer takes replies/)).toBeInTheDocument();
+    expect(screen.getByText('No one replied.')).toBeInTheDocument();
     expect(screen.queryByText('Send the invite')).not.toBeInTheDocument();
     expect(screen.queryByText('Cancel event')).not.toBeInTheDocument();
     expect(screen.getByText('Delete event')).toBeInTheDocument();
