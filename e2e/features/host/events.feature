@@ -17,3 +17,10 @@ Feature: Hosting an event
     Given a host is throwing "Secret party" at "Somewhere"
     And a new host signs up as "Nosy Ned"
     Then their events don't include "Secret party"
+
+  Scenario: An event that has ended is kept apart and stops being shared
+    Given a new host signs up as "June Park"
+    And they create "Porch hang" at "Our place" with the "Porch" look
+    When the event ends
+    Then their events list "Porch hang" under "Past"
+    And the event page says it's over and offers no invite

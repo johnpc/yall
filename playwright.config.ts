@@ -13,7 +13,8 @@ export default defineConfig({
   testDir,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // A test that fails without a code change has a bug to fix, not a retry to win: see AGENTS.md.
+  retries: 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: `http://localhost:${PORT}`, video: process.env.VIDEO ? 'on' : 'off' },
   projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],

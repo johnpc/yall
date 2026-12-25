@@ -31,5 +31,14 @@ export async function throwEvent(request: APIRequestContext, title: string, plac
   await ask({ op: 'create', owner, event });
   const cancel = async () =>
     void (await ask({ op: 'update', owner, input: { id: event.id, change: { canceled: true } } }));
-  return { slug: event.id, cancel };
+  return { slug: event.id, owner, cancel };
+}
+
+/** Moves the host's event into the past, as the clock would. */
+export async function endEvent(request: APIRequestContext, owner: string, slug: string) {
+  const change = {
+    startsAt: new Date(Date.now() - 5 * HOUR).toISOString(),
+    endsAt: new Date(Date.now() - 2 * HOUR).toISOString(),
+  };
+  await request.post('/fake', { data: { op: 'update', owner, input: { id: slug, change } } });
 }

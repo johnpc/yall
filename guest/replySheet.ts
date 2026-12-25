@@ -1,6 +1,6 @@
 import { isRsvpStatus, type RsvpStatus } from '../shared/invite';
 import { celebrate } from './confetti';
-import { sendReply } from './replies';
+import { CLOSES_INVITE, MESSAGES, sendReply } from './replies';
 import { choices, find, readReply, showReply } from './replyFields';
 
 const HEADINGS: Record<RsvpStatus, string> = {
@@ -9,8 +9,11 @@ const HEADINGS: Record<RsvpStatus, string> = {
   no: 'You can’t make it',
 };
 
-/** Wires the Going / Maybe / Can't go buttons to the short form behind them. */
-export function setUpReplies(slug: string, token: string, onSent: () => void): void {
+/**
+ * Wires the Going / Maybe / Can't go buttons to the short form behind them.
+ * `onChange` runs after any answer from the server that changes what the page should show.
+ */
+export function setUpReplies(slug: string, token: string, onChange: () => void): void {
   const sheet = find<HTMLDialogElement>('#sheet');
   const form = find<HTMLFormElement>('#reply-form');
   const send = find<HTMLButtonElement>('#send');
@@ -26,17 +29,27 @@ export function setUpReplies(slug: string, token: string, onSent: () => void): v
     sheet.showModal();
   };
 
+  const sending = (busy: boolean) => {
+    send.disabled = busy;
+    send.textContent = busy ? 'Sending…' : 'Send reply';
+    send.setAttribute('aria-busy', String(busy));
+  };
+
   const submit = async () => {
     const reply = readReply(form, status);
-    send.disabled = true;
+    sending(true);
     const problem = await sendReply(slug, token, reply);
-    send.disabled = false;
-    error.textContent = problem;
-    if (problem) return;
+    sending(false);
+    error.textContent = problem ? (MESSAGES[problem] ?? '') : '';
+    if (problem) {
+      // The page is out of date: let the live answer close it behind the message.
+      if (CLOSES_INVITE.has(problem)) onChange();
+      return;
+    }
     showReply(reply);
     sheet.close();
     if (reply.status === 'going') celebrate();
-    onSent();
+    onChange();
   };
 
   for (const choice of choices()) choice.addEventListener('click', () => open(choice));

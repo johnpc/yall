@@ -1,0 +1,71 @@
+# yall
+
+Event invites. Hosts create events and collect RSVPs; guests reply from a link with no account.
+
+This file is the one set of instructions for every agent and person working here. `CLAUDE.md` is a
+link to it.
+
+## Non-negotiables
+
+- **Amplify Gen 2** (`amplify/`, `npx ampx`, `aws amplify`). It was built on Gen 3 first; the account's Gen 3 backend limit blocked the deploy, so John chose Gen 2.
+- **Guests get speed.** `/e/:slug` is one self-contained response. No framework, no extra requests before first paint. Ionic and React belong to the host app only.
+- **Guests get privacy.** Guests have no AppSync access. The invite server answers for them and returns only what the invite shows (`server/items.ts`).
+- No `any`, no written `unknown`. Data from the network is `Json` (`shared/json.ts`) until a parser has checked it.
+- Never add AI attribution to commits, PRs or code.
+
+## Where things live
+
+- `shared/`: types, themes, artwork, dates, calendar files. Used by every other folder; imports none of them.
+- `server/`: the Node server (Hono) for `/e`, `/og`, `/api`, `/.well-known`, and the host app's page everywhere else. A new top-level path also needs a route in `scripts/package-hosting.mjs` and an entry in `SERVER_PATHS` in `vite.config.ts`.
+- `guest/`: the invite page's script. Compiled to a string and inlined by `vite.guest.ts`.
+- `src/`: the host app, in feature folders. Hooks hold logic; components render.
+- `amplify/`: Cognito, the data schema, and the invite server's IAM role. The server writes `Rsvp` rows directly, so a schema change there also changes `server/items.ts`.
+- `e2e/fake/`: the in-memory backend. The real invite store runs on top of it.
+- `ios/`, `android/`: Capacitor shells. `ios/App/Clip` is the native App Clip.
+
+## Patterns
+
+- **An event's phase lives in `shared/phase.ts`.** `timing` (upcoming, happening, over),
+  `eventPhase` (the same, or canceled), `isOpen` (taking replies) and `describePhase` (the invite's
+  banner) are the only way to ask where an event is in its life. The server decides refusals with it,
+  the invite script re-derives it from live data so a cached page closes itself, and the host app
+  sorts and gates with it. Never compare `endsAt` to the clock anywhere else. The App Clip's
+  `Invite.takesReplies` mirrors `isOpen` in Swift; change both or neither.
+- The invite script's reply sheet reports refusals by key (`MESSAGES` in `guest/replies.ts`). A
+  refusal in `CLOSES_INVITE` means the page is out of date, so the sheet asks for a live refresh.
+- Server state is react-query. Writes go through `useListMutation`: applied on tap, rolled back on failure, never followed by a refetch.
+- Every screen that fetches uses `LoadState` for loading, error, empty and ready.
+- The page's script is allowed by hash in its content security policy. Don't let anything reformat that tag.
+
+## Tests
+
+- **There is no such thing as a flaky test.** A test that fails without a code change has found a
+  bug: in the app, in the test, or in the harness. Find it and fix it. Never re-run to get green,
+  never add retries (Playwright runs with `retries: 0`, in CI too), never mark a test flaky, skip it,
+  or loosen an assertion to make it pass. Timing-dependent steps wait on a condition with a budget
+  that is a multiple of the real delay (see `POLL_BUDGET`), never on a sleep.
+- **CI never touches AWS.** `npm run outputs:fake` writes a placeholder `amplify_outputs.json` and
+  `E2E_FAKE=1` swaps the two modules that talk to AWS (`eventsApi`, `authApi`) for `e2e/fake/`. The
+  real invite server, page and script run unchanged on in-memory tables. Everything in
+  `.github/workflows/ci.yml` runs on that; a job that needs the production backend is a job that
+  doesn't belong in CI.
+- Every `.feature` file must be reached by a CI matrix area (`npm run check:features` fails
+  otherwise), so a new feature directory needs a line in `ci.yml`.
+- Acceptance runs headless on a phone-sized viewport. Before calling UI work done, look at it:
+  `VIDEO=1 npm run test:e2e` records every scenario to `test-results/`, and
+  `scripts/screenshots.mjs` captures the host app and an invite at phone, tablet and desktop sizes.
+
+## Done means
+
+1. A Gherkin scenario in `e2e/features/` and unit tests beside the code.
+2. `npm run quality` and `npm run test:e2e` pass. Fix the code, never the gate.
+3. README matches the app.
+4. If `amplify/` or `server/` changed, checked against a real sandbox: the fake can't catch authorization mistakes.
+
+## Decisions
+
+- **RSVP from iMessage** means a fast link plus an App Clip. Link previews can't hold buttons, and an iMessage extension only works for guests who installed the app.
+- **Replies poll every 10 seconds.** AppSync subscriptions only fire for AppSync mutations, and replies are written straight to DynamoDB.
+- **Themes are drawn in code**, not photos: tiny, sharp at any size, and the same in the page, the preview and the app.
+- **The server reads DynamoDB directly**, not through AppSync or a Lambda resolver: fewer hops, and no second cold start.
+- **`Event.id` is the invite's slug.** Opening an invite is a lookup by key.

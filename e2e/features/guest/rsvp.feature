@@ -34,6 +34,14 @@ Feature: Replying to an invite
     Then they see "This event is canceled"
     And they can't reply
 
+  Scenario: The event has ended
+    When a guest opens the invite
+    And they reply "Going" as "Rae Kim" with a party of 2
+    And the event ends
+    And they come back later
+    Then they see "This event has ended"
+    And they can't reply
+
   Scenario: The link is wrong
     When someone opens an invite that doesn't exist
     Then they see "No invite here"

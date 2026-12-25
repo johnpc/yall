@@ -33,10 +33,12 @@ export function useEvent(id: string) {
   return { event: events.find((event) => event.id === id) ?? null, ...state };
 }
 
+/** A poll that started before the create finished must not land after it and hide the new event. */
 export function useCreateEvent() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: createEvent,
+    onMutate: () => client.cancelQueries({ queryKey: EVENTS_KEY }),
     onSuccess: (event) =>
       client.setQueryData<HostEvent[]>(EVENTS_KEY, (list) => [...(list ?? []), event]),
   });

@@ -31,6 +31,38 @@ describe('the event list', () => {
     expect(await screen.findByText('Sunday supper')).toBeInTheDocument();
     expect(screen.getByText('2 going')).toBeInTheDocument();
     expect(screen.getByText('Coming up')).toBeInTheDocument();
+    expect(screen.queryByText('Happening now')).not.toBeInTheDocument();
+    expect(screen.queryByText('Past')).not.toBeInTheDocument();
+  });
+
+  it('keeps tonight apart from what’s ahead and what’s done', async () => {
+    const soon = Date.now();
+    const tonight = sampleEvent({
+      id: 'now',
+      title: 'Tonight',
+      startsAt: new Date(soon - 3_600_000).toISOString(),
+      endsAt: new Date(soon + 3_600_000).toISOString(),
+    });
+    const done = sampleEvent({
+      id: 'done',
+      title: 'Last week',
+      startsAt: '2020-01-01T00:00:00Z',
+      endsAt: '2020-01-01T03:00:00Z',
+    });
+    vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([done, event, tonight]);
+    renderApp();
+    expect(await screen.findByText('Happening now')).toBeInTheDocument();
+    expect(screen.getByText('Coming up')).toBeInTheDocument();
+    expect(screen.getByText('Past')).toBeInTheDocument();
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(titles).toEqual([
+      'Happening now',
+      'Tonight',
+      'Coming up',
+      'Sunday supper',
+      'Past',
+      'Last week',
+    ]);
   });
 
   it('invites a new host to create something', async () => {
@@ -89,6 +121,25 @@ describe('an event', () => {
     expect(confirmLast).toHaveBeenCalledWith(
       expect.objectContaining({ header: 'Delete Sunday supper?' }),
     );
+  });
+
+  it('stops offering the invite once the event has ended', async () => {
+    const ended = sampleEvent({ startsAt: '2020-01-01T00:00:00Z', endsAt: '2020-01-01T03:00:00Z' });
+    vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([ended]);
+    renderApp('/events/event-1');
+    expect(await screen.findByText('Ended')).toBeInTheDocument();
+    expect(screen.getByText(/no longer takes replies/)).toBeInTheDocument();
+    expect(screen.queryByText('Send the invite')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cancel event')).not.toBeInTheDocument();
+    expect(screen.getByText('Delete event')).toBeInTheDocument();
+  });
+
+  it('explains a canceled event and offers to bring it back', async () => {
+    vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([sampleEvent({ canceled: true })]);
+    renderApp('/events/event-1');
+    expect(await screen.findByText('Bring event back')).toBeInTheDocument();
+    expect(screen.getByText(/Bring it back to take replies again/)).toBeInTheDocument();
+    expect(screen.queryByText('Send the invite')).not.toBeInTheDocument();
   });
 
   it('says when an event is gone', async () => {
