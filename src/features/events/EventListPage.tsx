@@ -11,13 +11,13 @@ import {
 import { settingsOutline } from 'ionicons/icons';
 import { LoadState } from '../../components/LoadState';
 import { EventLinks } from './EventLinks';
-import { splitByTime } from './summary';
+import { groupByTiming } from './summary';
 import { useEvents } from './useEvents';
 import './EventListPage.css';
 
 export function EventListPage() {
   const { events, isLoading, isError, retry } = useEvents();
-  const { upcoming, past } = splitByTime(events, new Date());
+  const { happening, upcoming, over } = groupByTiming(events, new Date());
   const empty = events.length === 0 && (
     <>
       <h2>Who’s coming over?</h2>
@@ -43,8 +43,9 @@ export function EventListPage() {
             <IonButton expand="block" routerLink="/new">
               Create an event
             </IonButton>
+            <EventLinks title="Happening now" events={happening} />
             <EventLinks title="Coming up" events={upcoming} />
-            <EventLinks title="Past" events={past} />
+            <EventLinks title="Past" events={over} />
           </div>
         </LoadState>
       </IonContent>

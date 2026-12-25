@@ -14,13 +14,18 @@ export function guestToken(storage: Storage): string {
   return token;
 }
 
-const MESSAGES: Record<string, string> = {
+/** What each refusal means to the guest. Anything else reads as a connection problem. */
+export const MESSAGES: Record<string, string> = {
   invite_not_found: 'This invite no longer exists.',
   event_canceled: 'The host canceled this event.',
   event_over: 'This event has already ended.',
   event_full: 'This event isn’t taking more replies.',
   invalid_rsvp: 'Check your name and note, then send again.',
+  offline: 'Your reply didn’t send. Check your connection and try again.',
 };
+
+/** Refusals that mean the page itself is out of date: the event is no longer open. */
+export const CLOSES_INVITE = new Set(['event_canceled', 'event_over']);
 
 export interface Live {
   invite: Invite;
@@ -35,9 +40,8 @@ export async function fetchLive(slug: string, token: string): Promise<Live | nul
   return invite && isJsonObject(body) ? { invite, reply: parseRsvp(body.reply ?? null) } : null;
 }
 
-/** Sends a reply; resolves to a message for the guest when it didn't go through. */
+/** Sends a reply; resolves to a key of MESSAGES when it didn't go through. */
 export async function sendReply(slug: string, token: string, reply: Rsvp): Promise<string | null> {
-  const offline = 'Your reply didn’t send. Check your connection and try again.';
   try {
     const response = await fetch(`/api/invites/${slug}/rsvp`, {
       method: 'POST',
@@ -45,9 +49,10 @@ export async function sendReply(slug: string, token: string, reply: Rsvp): Promi
       body: JSON.stringify(reply),
     });
     if (response.ok) return null;
-    const body: Json = await response.json();
-    return MESSAGES[isJsonObject(body) ? readString(body, 'error') : ''] ?? offline;
+    const body: Json = await response.json().catch(() => null);
+    const error = isJsonObject(body) ? readString(body, 'error') : '';
+    return error in MESSAGES ? error : 'offline';
   } catch {
-    return offline;
+    return 'offline';
   }
 }

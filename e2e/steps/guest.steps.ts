@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
-import { throwEvent } from '../support/backend';
+import { endEvent, throwEvent } from '../support/backend';
 import { test } from '../support/fixtures';
 
 const { Given, When, Then } = createBdd(test);
@@ -21,6 +21,7 @@ Given(
   },
 );
 Given('the host cancels the event', async ({ world }) => world.cancel());
+When('the event ends', async ({ request, world }) => endEvent(request, world.owner, world.slug));
 
 When('a guest opens the invite', async ({ page, world }) => openInvite(page, world.slug));
 When('they come back later', async ({ page, world }) => openInvite(page, world.slug));

@@ -1,10 +1,10 @@
 import { IonRouterLink } from '@ionic/react';
 import type { HostEvent } from './eventsApi';
 import { InviteCard } from './InviteCard';
-import { eventWhen, groupReplies } from './summary';
+import { eventWhen, groupReplies, PHASE_LABELS } from './summary';
 
 function replyLine({ canceled, rsvps }: HostEvent): string {
-  if (canceled) return 'Canceled';
+  if (canceled) return PHASE_LABELS.canceled;
   const [going, maybe] = groupReplies(rsvps);
   if (!rsvps.length) return 'No replies yet';
   return [`${going?.people ?? 0} going`, maybe?.people ? `${maybe.people} maybe` : '']

@@ -3,8 +3,9 @@ import { html, raw } from 'hono/html';
 import guestScript from 'virtual:guest-script';
 import { drawArt } from '../shared/art';
 import { googleCalendarUrl, mapsUrl } from '../shared/calendar';
-import { countdown, longDate, timeRange } from '../shared/dates';
+import { longDate, timeRange } from '../shared/dates';
 import type { Invite } from '../shared/invite';
+import { describePhase, eventPhase, isOpen } from '../shared/phase';
 import { themeFor } from '../shared/themes';
 import { inviteHead } from './inviteHead';
 import { replyBar, replySheet } from './replyForm';
@@ -36,13 +37,8 @@ const calendar = (invite: Invite, url: string) =>
   </section>`;
 
 export function renderInvitePage(invite: Invite, url: string, now: Date, appStoreId = '') {
-  const over = now.getTime() > Date.parse(invite.endsAt);
-  const open = !invite.canceled && !over;
-  const banner = invite.canceled
-    ? 'This event is canceled'
-    : over
-      ? 'This event has ended'
-      : countdown(invite, now);
+  // The script re-derives this from live data, so a cached page can't keep taking replies.
+  const open = isOpen(eventPhase(invite, now));
   return html`<!doctype html>
     <html lang="en">
       <head>
@@ -51,7 +47,7 @@ export function renderInvitePage(invite: Invite, url: string, now: Date, appStor
       <body data-slug="${invite.slug}" data-version="${invite.version}">
         <div class="art" aria-hidden="true">${raw(drawArt(themeFor(invite.theme)))}</div>
         <main>
-          <p class="badge">${banner}</p>
+          <p class="badge" id="badge">${describePhase(invite, now)}</p>
           <h1>${invite.title}</h1>
           <p class="host">${invite.hostName} invited you</p>
           <dl>

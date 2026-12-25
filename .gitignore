@@ -40,3 +40,4 @@ amplify_outputs*
 # Secrets
 .env*
 *.p8
+/screenshots

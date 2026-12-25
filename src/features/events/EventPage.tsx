@@ -9,28 +9,43 @@ import {
 } from '@ionic/react';
 import { useParams } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
+import { eventPhase, isOpen, timing } from '../../../shared/phase';
 import type { HostEvent } from './eventsApi';
 import { InviteCard } from './InviteCard';
 import { ReplyList } from './ReplyList';
 import { SharePanel } from './SharePanel';
-import { eventWhen } from './summary';
+import { eventWhen, PHASE_LABELS } from './summary';
 import { useEventActions } from './useEventActions';
 import { useEvent } from './useEvents';
 import './EventPage.css';
 
+/** Why the invite can't be sent, in the host's words. */
+const CLOSED_HELP = {
+  canceled: 'Guests who open the link see that it’s canceled. Bring it back to take replies again.',
+  over: 'This event has ended, so the link no longer takes replies.',
+} as const;
+
 function EventDetail({ event }: { event: HostEvent }) {
   const { cancel, restore, destroy } = useEventActions();
+  const now = new Date();
+  const phase = eventPhase(event, now);
   return (
     <div className="page event-page">
       <InviteCard theme={event.theme} title={event.title} when={eventWhen(event)}>
-        {event.canceled && <strong>Canceled</strong>}
+        {PHASE_LABELS[phase] && <strong>{PHASE_LABELS[phase]}</strong>}
       </InviteCard>
-      {!event.canceled && <SharePanel event={event} />}
+      {isOpen(phase) ? (
+        <SharePanel event={event} />
+      ) : (
+        <p className="muted event-closed">{CLOSED_HELP[phase]}</p>
+      )}
       <ReplyList event={event} />
       <footer>
-        <IonButton fill="clear" onClick={() => (event.canceled ? restore(event) : cancel(event))}>
-          {event.canceled ? 'Bring event back' : 'Cancel event'}
-        </IonButton>
+        {timing(event, now) !== 'over' && (
+          <IonButton fill="clear" onClick={() => (event.canceled ? restore(event) : cancel(event))}>
+            {event.canceled ? 'Bring event back' : 'Cancel event'}
+          </IonButton>
+        )}
         <IonButton fill="clear" onClick={() => destroy(event)}>
           Delete event
         </IonButton>

@@ -50,3 +50,14 @@ npm run test:e2e       # Gherkin scenarios on the in-memory backend
 On the fake backend, the emailed code is always `123456`.
 
 For a real backend of your own, run `npm run sandbox`, then `npm run dev`. Pushing to `main` deploys the backend and the site through Amplify Hosting (`amplify.yml`).
+
+## Tests
+
+CI never touches AWS. The quality gate and the acceptance suite run on the in-memory backend in `e2e/fake/`: the real invite server, page and script on pretend tables, with the two host-app modules that talk to AWS swapped for fakes.
+
+There is no such thing as a flaky test. A test that fails without a code change has found a bug, in the app, the test or the harness, and the fix is to find it. Playwright runs with no retries, locally and in CI; a test is never re-run, skipped, marked flaky or loosened to get green. The rules for agents and people alike are in [AGENTS.md](AGENTS.md).
+
+```bash
+VIDEO=1 npm run test:e2e      # records every scenario to test-results/
+node scripts/screenshots.mjs  # host app and an invite at phone, tablet and desktop sizes
+```

@@ -1,3 +1,4 @@
+import { describePhase, eventPhase, isOpen } from '../shared/phase';
 import { showGuests } from './guestList';
 import { fetchLive, guestToken, type Live } from './replies';
 import { showReply } from './replyFields';
@@ -13,22 +14,36 @@ function reloadIfStale(version: number): boolean {
   return true;
 }
 
-function show({ invite, reply }: Live, takesReplies: boolean): void {
-  if (reloadIfStale(invite.version)) return;
-  const guests = document.querySelector<HTMLElement>('#guests');
-  if (guests) showGuests(guests, invite);
-  if (reply && takesReplies) showReply(reply);
+const byId = (id: string) => document.querySelector<HTMLElement>(`#${id}`);
+
+/** The page was drawn for one moment; the live answer says where the event is now. */
+function showPhase(live: Live, now: Date): boolean {
+  const open = isOpen(eventPhase(live.invite, now));
+  const badge = byId('badge');
+  if (badge) badge.textContent = describePhase(live.invite, now);
+  for (const id of ['bar', 'calendar']) {
+    const section = byId(id);
+    if (section) section.hidden = !open;
+  }
+  return open;
 }
 
-/** Brings the cached page to life: who's going, and this guest's own reply. */
+function show(live: Live): void {
+  if (reloadIfStale(live.invite.version)) return;
+  const guests = byId('guests');
+  if (guests) showGuests(guests, live.invite);
+  const open = showPhase(live, new Date());
+  if (live.reply && open && byId('bar')) showReply(live.reply);
+}
+
+/** Brings the cached page to life: who's going, this guest's own reply, and whether it's still on. */
 export async function startInvite(): Promise<void> {
   const slug = document.body.dataset.slug ?? '';
   const token = guestToken(localStorage);
-  const takesReplies = document.querySelector('#bar') !== null;
   const refresh = async () => {
     const live = await fetchLive(slug, token).catch(() => null);
-    if (live) show(live, takesReplies);
+    if (live) show(live);
   };
-  if (takesReplies) setUpReplies(slug, token, () => void refresh());
+  if (byId('bar')) setUpReplies(slug, token, () => void refresh());
   await refresh();
 }

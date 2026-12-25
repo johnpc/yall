@@ -7,6 +7,7 @@ import { startInvite } from './invite';
 import { guestToken } from './replies';
 
 const NOW = new Date('2027-01-11T12:00:00Z');
+vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
 const saved: Rsvp = { name: 'Rae', status: 'maybe', partySize: 3, note: 'Late' };
 const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
 const text = (selector: string) => document.querySelector(selector)?.textContent;
@@ -96,6 +97,29 @@ describe('the invite script', () => {
     await sendForm('Ana');
     expect(text('#reply-error')).toBe(message);
     expect(document.querySelector('dialog')?.open).toBe(true);
+  });
+
+  it('closes a cached page once the host has canceled', async () => {
+    await openPage([json({ invite: sampleInvite({ canceled: true }), reply: saved })]);
+    expect(text('#badge')).toBe('This event is canceled');
+    expect(document.querySelector('#bar')).toHaveAttribute('hidden');
+    expect(document.querySelector('#calendar')).toHaveAttribute('hidden');
+    expect(text('#reply-state')).toBe('Can you make it?');
+  });
+
+  it('closes the page behind a reply the host no longer takes', async () => {
+    const canceled = sampleInvite({ canceled: true });
+    await openPage([
+      json({ invite: sampleInvite(), reply: null }),
+      json({ error: 'event_over' }, 409),
+      json({ invite: canceled, reply: null }),
+    ]);
+    expect(text('#badge')).toBe('In 5 days');
+    choose('going');
+    await sendForm('Ana');
+    expect(text('#reply-error')).toBe('This event has already ended.');
+    expect(text('#badge')).toBe('This event is canceled');
+    expect(document.querySelector('#bar')).toHaveAttribute('hidden');
   });
 
   it('still works as a plain page when the live data can’t load', async () => {

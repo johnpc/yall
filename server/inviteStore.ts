@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { Invite, Rsvp } from '../shared/invite';
+import { eventPhase } from '../shared/phase';
 import { toInvite, toRsvp, type EventItem, type RsvpItem } from './items';
 import { connectTables, type TableNames } from './tables';
 
@@ -19,8 +20,9 @@ const replyId = (slug: string, token: string): string =>
   createHash('sha256').update(`${slug}:${token}`).digest('hex');
 
 function closedReason(event: EventItem): Refusal | null {
-  if (event.canceled) return 'event_canceled';
-  return Date.parse(event.endsAt) < Date.now() ? 'event_over' : null;
+  const phase = eventPhase(event, new Date());
+  if (phase === 'canceled') return 'event_canceled';
+  return phase === 'over' ? 'event_over' : null;
 }
 
 /** The row AppSync would have written, filed under the event's host. */

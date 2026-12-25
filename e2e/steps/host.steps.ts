@@ -6,10 +6,11 @@ import { test } from '../support/fixtures';
 
 const { Given, When, Then } = createBdd(test);
 
-Given('a new host signs up as {string}', async ({ page }, name: string) => {
+Given('a new host signs up as {string}', async ({ page, world }, name: string) => {
+  world.owner = newEmail();
   await page.goto('/');
   await page.getByLabel('Your name').fill(name);
-  await page.getByLabel('Email').fill(newEmail());
+  await page.getByLabel('Email').fill(world.owner);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByText('Create account').click();
   await page.getByLabel('Code').fill(CODE);
@@ -57,11 +58,28 @@ Then(
     await expect(page.getByText(`${host} invited you`)).toBeVisible();
   },
 );
+/** The list polls every 10 s; three times that leaves room for a slow runner without ever retrying. */
+const POLL_BUDGET = 30_000;
+
 Then('the host sees {string} without reloading', async ({ page }, name: string) => {
-  await expect(page.getByText(name)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(name)).toBeVisible({ timeout: POLL_BUDGET });
 });
 Then("their events don't include {string}", async ({ page }, title: string) => {
   await page.reload();
   await expect(page.getByText('Who’s coming over?')).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(0);
+});
+Then(
+  'their events list {string} under {string}',
+  async ({ page }, title: string, section: string) => {
+    await page.goto('/');
+    const run = page.locator('.event-links', { has: page.getByRole('heading', { name: section }) });
+    await expect(run.getByText(title)).toBeVisible({ timeout: POLL_BUDGET });
+  },
+);
+Then("the event page says it's over and offers no invite", async ({ page, world }) => {
+  await page.goto(`/events/${world.slug}`);
+  await expect(page.getByText('Ended', { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
+  await expect(page.getByText('Send the invite')).toHaveCount(0);
+  await expect(page.getByText('Cancel event')).toHaveCount(0);
 });
