@@ -42,11 +42,14 @@ function EventDetail({ event }: { event: HostEvent }) {
       <ReplyList event={event} />
       <footer>
         {timing(event, now) !== 'over' && (
-          <IonButton fill="clear" onClick={() => (event.canceled ? restore(event) : cancel(event))}>
+          <IonButton
+            fill={event.canceled ? 'solid' : 'clear'}
+            onClick={() => (event.canceled ? restore(event) : cancel(event))}
+          >
             {event.canceled ? 'Bring event back' : 'Cancel event'}
           </IonButton>
         )}
-        <IonButton fill="clear" onClick={() => destroy(event)}>
+        <IonButton fill="clear" color="danger" onClick={() => destroy(event)}>
           Delete event
         </IonButton>
       </footer>

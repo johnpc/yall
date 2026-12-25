@@ -145,8 +145,10 @@ async function shoot(browser, base, size, options, events) {
   mkdirSync(dir, { recursive: true });
   const open = () =>
     browser.newContext({ ...options, baseURL: base, timezoneId: 'America/Detroit' });
-  const shotOf = (page) => (name, fullPage) =>
-    page.screenshot({ path: `${dir}/${name}.png`, fullPage });
+  const shotOf =
+    (page) =>
+    (name, fullPage = true) =>
+      page.screenshot({ path: `${dir}/${name}.png`, fullPage });
 
   // Signed out, in a context of its own: the session cache would otherwise outlive the sign-in.
   const visitor = await open();
