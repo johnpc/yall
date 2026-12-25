@@ -97,11 +97,12 @@ it('never pins an outdated preview address', async () => {
   expect(response.headers.get('cache-control')).not.toContain('immutable');
 });
 
-it('claims invites for the app, the App Clip and saved passwords', async () => {
+it('claims invites for the App Clip but never the host app', async () => {
   const response = await get('/.well-known/apple-app-site-association');
   expect(response.headers.get('content-type')).toContain('application/json');
-  expect(await response.json()).toMatchObject({
+  expect(await response.json()).toEqual({
     appclips: { apps: ['JW5SC3NYUV.com.johncorser.yall.Clip'] },
+    webcredentials: { apps: ['JW5SC3NYUV.com.johncorser.yall'] },
   });
 });
 
@@ -121,7 +122,11 @@ describe('the API', () => {
       (
         await app.request(`/api/invites/${invite.slug}`, { headers: { 'x-guest-token': token } })
       ).json();
-    expect(await read(TOKEN)).toMatchObject({ reply, invite: { slug: invite.slug } });
+    expect(await read(TOKEN)).toMatchObject({
+      reply,
+      invite: { slug: invite.slug },
+      palette: { bg: '#c8371f' },
+    });
     expect(await read('b'.repeat(64))).toMatchObject({ reply: null });
   });
 

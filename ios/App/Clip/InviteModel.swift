@@ -1,0 +1,49 @@
+import Observation
+import Foundation
+
+@MainActor
+@Observable
+final class InviteModel {
+    enum Phase {
+        case loading
+        case failed(String)
+        case ready(LiveInvite)
+    }
+
+    private(set) var phase = Phase.loading
+    private(set) var reply: Reply?
+    private(set) var poster: URL?
+    private var api: InviteAPI?
+
+    func open(_ link: URL) async {
+        api = InviteAPI(link: link, token: GuestToken.current())
+        await load()
+    }
+
+    func load() async {
+        guard let api else {
+            phase = .failed("Open this from an invite link.")
+            return
+        }
+        do {
+            let live = try await api.load()
+            reply = live.reply
+            poster = api.poster(version: live.invite.version)
+            phase = .ready(live)
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Returns a message for the guest when the reply didn't go through.
+    func send(_ draft: Reply) async -> String? {
+        guard let api else { return nil }
+        do {
+            try await api.submit(draft)
+            reply = draft
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+}

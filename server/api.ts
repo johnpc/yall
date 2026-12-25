@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { parseRsvp } from '../shared/invite';
 import type { Json } from '../shared/json';
+import { themeFor } from '../shared/themes';
 import type { InviteStore, Refusal } from './inviteStore';
 
 const REFUSAL_STATUS = {
@@ -35,7 +36,9 @@ export function createApi(store: InviteStore): Hono {
       store.find(slug),
       token ? store.findReply(slug, token) : null,
     ]);
-    return invite ? c.json({ invite, reply }) : c.json({ error: 'invite_not_found' }, 404);
+    if (!invite) return c.json({ error: 'invite_not_found' }, 404);
+    // The App Clip paints with these, so the colours live in one place.
+    return c.json({ invite, reply, palette: themeFor(invite.theme) });
   });
 
   api.post('/invites/:slug/rsvp', bodyLimit({ maxSize: 4096 }), async (c) => {

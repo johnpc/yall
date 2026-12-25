@@ -4,5 +4,13 @@
   "trailingComma": "all",
   "printWidth": 100,
   "tabWidth": 2,
-  "embeddedLanguageFormatting": "off"
+  "embeddedLanguageFormatting": "off",
+  "overrides": [
+    {
+      "files": "*.jsonc",
+      "options": {
+        "trailingComma": "none"
+      }
+    }
+  ]
 }
