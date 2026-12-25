@@ -16,6 +16,7 @@ const beSignedIn = () =>
 const refusal = (name: string) => Object.assign(new Error('raw AWS text'), { name });
 
 beforeEach(() => {
+  localStorage.clear();
   vi.resetAllMocks();
   auth.fetchAuthSession.mockResolvedValue({});
   auth.signIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
@@ -90,6 +91,23 @@ it('resets a forgotten password and signs in', async () => {
     confirmationCode: '654321',
     newPassword: 'Even-longer-2',
   });
+});
+
+it('opens on sign-in for a host who has signed in here before', async () => {
+  localStorage.setItem('yall:returning', '1');
+  renderApp();
+  expect(await screen.findByText('Welcome back')).toBeInTheDocument();
+});
+
+it('remembers the device once someone signs in', async () => {
+  renderApp();
+  await tap('I have an account');
+  typeInto('Email', 'june@example.com');
+  typeInto('Password', 'Long-enough-1');
+  beSignedIn();
+  submitForm();
+  expect(await screen.findByText('Who’s coming over?')).toBeInTheDocument();
+  expect(localStorage.getItem('yall:returning')).toBe('1');
 });
 
 it('signs out from settings', async () => {
