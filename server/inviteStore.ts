@@ -1,10 +1,12 @@
-import { PostgrestClient } from '@aws-amplifygen3/postgrest-js';
-import type { Database } from '../shared/database';
-import { parseInvite, parseRsvp, type Invite, type Rsvp } from '../shared/invite';
+import { createHash } from 'node:crypto';
+import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import type { Invite, Rsvp } from '../shared/invite';
+import { toInvite, toRsvp, type EventItem, type RsvpItem } from './items';
+import { connectTables, type TableNames } from './tables';
 
-/** Reasons `submit_rsvp` refuses a reply; anything else is a fault. */
-const REFUSALS = ['invite_not_found', 'event_canceled', 'event_over', 'event_full'] as const;
-export type Refusal = (typeof REFUSALS)[number];
+const MAX_REPLIES = 1000;
+
+export type Refusal = 'invite_not_found' | 'event_canceled' | 'event_over' | 'event_full';
 
 export interface InviteStore {
   find(slug: string): Promise<Invite | null>;
@@ -12,42 +14,50 @@ export interface InviteStore {
   reply(slug: string, token: string, rsvp: Rsvp): Promise<Refusal | null>;
 }
 
-/**
- * The Data API alone, as a signed-out visitor. The full SDK would look up a session
- * before each call, and guests never have one: that's a wasted trip per invite.
- */
-export function connectAsGuest(fetch?: typeof globalThis.fetch): PostgrestClient<Database> {
-  const { AMPLIFY_BACKEND_URL: url = '', AMPLIFY_BACKEND_PUBLISHABLE_KEY: apikey = '' } =
-    process.env;
-  return new PostgrestClient<Database>(`${url}/rest`, { headers: { apikey }, fetch });
+/** One guest, one reply per event. The secret itself is never stored. */
+const replyId = (slug: string, token: string): string =>
+  createHash('sha256').update(`${slug}:${token}`).digest('hex');
+
+function closedReason(event: EventItem): Refusal | null {
+  if (event.canceled) return 'event_canceled';
+  return Date.parse(event.endsAt) < Date.now() ? 'event_over' : null;
 }
 
-/** Reads and writes invites; only the functions granted to guests answer. */
-export function createInviteStore(backend = connectAsGuest()): InviteStore {
+/** The row AppSync would have written, filed under the event's host. */
+function toItem(event: EventItem, id: string, rsvp: Rsvp, createdAt?: string): RsvpItem {
+  const now = new Date().toISOString();
+  return {
+    ...rsvp,
+    id,
+    eventId: event.id,
+    owner: event.owner,
+    createdAt: createdAt ?? now,
+    updatedAt: now,
+    __typename: 'Rsvp',
+  };
+}
+
+/** What guests can do, straight on DynamoDB. */
+export function createInviteStore(db: DynamoDBDocumentClient, names: TableNames): InviteStore {
+  const tables = connectTables(db, names);
   return {
     async find(slug) {
-      const { data, error } = await backend.rpc('get_invite', { p_slug: slug });
-      if (error) throw new Error(`get_invite: ${error.message}`);
-      return parseInvite(data);
+      const [event, rsvps] = await Promise.all([tables.event(slug), tables.rsvps(slug)]);
+      return event ? toInvite(event, rsvps) : null;
     },
     async findReply(slug, token) {
-      const { data, error } = await backend.rpc('get_my_rsvp', { p_slug: slug, p_token: token });
-      if (error) throw new Error(`get_my_rsvp: ${error.message}`);
-      return parseRsvp(data);
+      const item = await tables.rsvp(slug, replyId(slug, token));
+      return item ? toRsvp(item) : null;
     },
     async reply(slug, token, rsvp) {
-      const { error } = await backend.rpc('submit_rsvp', {
-        p_slug: slug,
-        p_token: token,
-        p_name: rsvp.name,
-        p_status: rsvp.status,
-        p_party_size: rsvp.partySize,
-        p_note: rsvp.note,
-      });
-      if (!error) return null;
-      const refusal = REFUSALS.find((reason) => error.message === reason);
-      if (!refusal) throw new Error(`submit_rsvp: ${error.message}`);
-      return refusal;
+      const id = replyId(slug, token);
+      const [event, existing] = await Promise.all([tables.event(slug), tables.rsvp(slug, id)]);
+      if (!event) return 'invite_not_found';
+      const closed = closedReason(event);
+      if (closed) return closed;
+      if (!existing && (await tables.rsvps(slug)).length >= MAX_REPLIES) return 'event_full';
+      await tables.save(toItem(event, id, rsvp, existing?.createdAt));
+      return null;
     },
   };
 }

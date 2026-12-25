@@ -75,6 +75,13 @@ describe('the invite page', () => {
   );
 });
 
+it('answers every other address with the host app', async () => {
+  const app = appFor({}, { shell: '<p>host app</p>' });
+  expect(await (await get('/events/abc', app)).text()).toBe('<p>host app</p>');
+  expect((await get('/e/nope', app)).status).toBe(404);
+  expect((await get('/e', app)).status).toBe(404);
+});
+
 it('serves a calendar file', async () => {
   const response = await get(`/e/${invite.slug}/calendar.ics`);
   expect(response.headers.get('content-type')).toContain('text/calendar');

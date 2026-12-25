@@ -5,7 +5,7 @@ import { useRemoveReply } from './useRemoveReply';
 import './ReplyList.css';
 
 export function ReplyList({ event }: { event: HostEvent }) {
-  const confirmRemove = useRemoveReply(event.id);
+  const confirmRemove = useRemoveReply();
   const groups = groupReplies(event.rsvps);
   return (
     <section className="replies">
@@ -30,8 +30,8 @@ export function ReplyList({ event }: { event: HostEvent }) {
                   <li key={rsvp.id}>
                     <div>
                       <strong>{rsvp.name}</strong>
-                      {rsvp.party_size > 1 && (
-                        <span className="muted"> and {rsvp.party_size - 1} more</span>
+                      {rsvp.partySize > 1 && (
+                        <span className="muted"> and {rsvp.partySize - 1} more</span>
                       )}
                       {rsvp.note && <p>{rsvp.note}</p>}
                     </div>

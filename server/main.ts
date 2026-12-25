@@ -1,11 +1,9 @@
 import { serve } from '@hono/node-server';
+import shell from '../dist/index.html?raw';
 import { createApp } from './app';
-import { createInviteStore } from './inviteStore';
+import { liveStore } from './liveStore';
 
-const app = createApp({ store: createInviteStore(), appStoreId: process.env.APPLE_APP_STORE_ID });
+const app = createApp({ store: liveStore(), appStoreId: process.env.APPLE_APP_STORE_ID, shell });
 
-serve({
-  fetch: app.fetch,
-  hostname: process.env.HOST ?? '127.0.0.1',
-  port: Number(process.env.PORT ?? 3000),
-});
+// Amplify Hosting sends traffic to port 3000.
+serve({ fetch: app.fetch, port: 3000 });

@@ -28,7 +28,10 @@ dist-ssr
 
 # Builds and generated output
 /build-server
-/.amplify/
+.amplify
+/.amplify-hosting
+amplify_outputs*
+!e2e/fake/amplify_outputs.fake.json
 /coverage
 /.features-gen
 /playwright-report

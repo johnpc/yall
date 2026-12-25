@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
+import { CODE } from '../fake/authApi';
 import { newEmail, PASSWORD } from '../support/backend';
 import { test } from '../support/fixtures';
 
@@ -11,6 +12,8 @@ Given('a new host signs up as {string}', async ({ page }, name: string) => {
   await page.getByLabel('Email').fill(newEmail());
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByText('Create account').click();
+  await page.getByLabel('Code').fill(CODE);
+  await page.getByText('Confirm', { exact: true }).click();
   await expect(page.getByText('Who’s coming over?')).toBeVisible();
 });
 

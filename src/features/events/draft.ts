@@ -1,4 +1,4 @@
-import type { EventDetails } from '../../../shared/database';
+import type { EventDetails } from './eventsApi';
 import { THEMES } from '../../../shared/themes';
 
 /** The form's fields: times are the device's local clock, as a datetime input holds them. */
@@ -44,14 +44,14 @@ export function newDraft(hostName: string, now: Date): Draft {
 
 export const draftFrom = (event: EventDetails): Draft => ({
   title: event.title,
-  hostName: event.host_name,
+  hostName: event.hostName,
   description: event.description,
-  locationName: event.location_name,
+  locationName: event.locationName,
   address: event.address,
-  starts: toLocalInput(new Date(event.starts_at)),
-  ends: toLocalInput(new Date(event.ends_at)),
+  starts: toLocalInput(new Date(event.startsAt)),
+  ends: toLocalInput(new Date(event.endsAt)),
   theme: event.theme,
-  showGuestList: event.show_guest_list,
+  showGuestList: event.showGuestList,
 });
 
 /** Moving the start carries the end along, keeping the event's length. */
@@ -77,14 +77,14 @@ export function detailsFrom(draft: Draft, original?: EventDetails): EventDetails
   const sameTimes = before?.starts === draft.starts && before.ends === draft.ends;
   return {
     title: draft.title.trim(),
-    host_name: draft.hostName.trim(),
+    hostName: draft.hostName.trim(),
     description: draft.description.trim(),
-    location_name: draft.locationName.trim(),
+    locationName: draft.locationName.trim(),
     address: draft.address.trim(),
-    starts_at: new Date(draft.starts).toISOString(),
-    ends_at: new Date(draft.ends).toISOString(),
-    time_zone: original && sameTimes ? original.time_zone : deviceZone(),
+    startsAt: new Date(draft.starts).toISOString(),
+    endsAt: new Date(draft.ends).toISOString(),
+    timeZone: original && sameTimes ? original.timeZone : deviceZone(),
     theme: draft.theme,
-    show_guest_list: draft.showGuestList,
+    showGuestList: draft.showGuestList,
   };
 }

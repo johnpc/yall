@@ -18,7 +18,7 @@ const event = sampleEvent();
 
 beforeEach(() => {
   vi.spyOn(authApi, 'fetchHost').mockResolvedValue({
-    id: 'host-1',
+    owner: 'host-1',
     name: 'June Park',
     email: 'june@example.com',
   });
@@ -54,7 +54,7 @@ describe('an event', () => {
     expect(screen.getByText('Bringing salad')).toBeInTheDocument();
     expect(screen.getByText('See it as a guest')).toHaveAttribute(
       'href',
-      expect.stringContaining('/e/abc123def456'),
+      expect.stringContaining('/e/event-1'),
     );
   });
 
@@ -78,14 +78,14 @@ describe('an event', () => {
     renderApp('/events/event-1');
     await tap('Remove');
     await waitFor(() => expect(screen.queryByText('Ana Ruiz')).not.toBeInTheDocument());
-    expect(remove.mock.calls[0]?.[0]).toEqual({ eventId: 'event-1', rsvpId: 'rsvp-1' });
+    expect(remove.mock.calls[0]?.[0]).toMatchObject({ eventId: 'event-1', id: 'rsvp-1' });
   });
 
   it('deletes the event', async () => {
     const remove = vi.spyOn(eventsApi, 'deleteEvent').mockResolvedValue();
     renderApp('/events/event-1');
     await tap('Delete event');
-    await waitFor(() => expect(remove.mock.calls[0]?.[0]).toBe('event-1'));
+    await waitFor(() => expect(remove.mock.calls[0]?.[0].id).toBe('event-1'));
     expect(confirmLast).toHaveBeenCalledWith(
       expect.objectContaining({ header: 'Delete Sunday supper?' }),
     );
@@ -111,7 +111,7 @@ describe('the event form', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/events/event-2'));
     expect(create.mock.calls[0]?.[0]).toMatchObject({
       title: 'Porch hang',
-      host_name: 'June Park',
+      hostName: 'June Park',
       theme: 'porch',
     });
   });

@@ -1,50 +1,69 @@
-import { createClient } from '@aws-amplifygen3/backend-client-js';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { sampleEvent } from '../../testing/sampleEvent';
+import { sampleEvent, sampleRsvp } from '../../testing/sampleEvent';
+import * as authApi from '../auth/authApi';
 import { createEvent, deleteEvent, fetchEvents, removeRsvp, updateEvent } from './eventsApi';
 
-const fetch = vi.hoisted(() => vi.fn<typeof globalThis.fetch>());
-vi.mock('../../lib/backend', () => ({
-  backend: createClient('http://localhost:1', 'key', { global: { fetch } }),
+const { Event, Rsvp } = vi.hoisted(() => ({
+  Event: { eventsByOwner: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  Rsvp: { rsvpsByOwner: vi.fn(), delete: vi.fn() },
 }));
+vi.mock('../../lib/backend', () => ({ backend: { models: { Event, Rsvp } } }));
 
-const answer = (body: object | null, status = 200) =>
-  fetch.mockImplementation(
-    async () =>
-      new Response(body && JSON.stringify(body), {
-        status,
-        headers: { 'content-type': 'application/json' },
-      }),
+const { rsvps: _none, ...row } = sampleEvent();
+
+beforeEach(() => {
+  vi.spyOn(authApi, 'fetchHost').mockResolvedValue({
+    owner: 'sub::june',
+    name: 'June',
+    email: 'june@example.com',
+  });
+  for (const call of [...Object.values(Event), ...Object.values(Rsvp)])
+    call.mockReset().mockResolvedValue({ data: null });
+});
+
+it('joins the host’s events with every page of replies', async () => {
+  Event.eventsByOwner.mockResolvedValue({ data: [row] });
+  Rsvp.rsvpsByOwner
+    .mockResolvedValueOnce({ data: [sampleRsvp()], nextToken: 'more' })
+    .mockResolvedValueOnce({
+      data: [sampleRsvp({ id: 'rsvp-2' }), sampleRsvp({ id: 'stray', eventId: 'gone' })],
+    });
+  const [event] = await fetchEvents();
+  expect(event?.rsvps.map(({ id }) => id)).toEqual(['rsvp-1', 'rsvp-2']);
+  expect(Event.eventsByOwner).toHaveBeenCalledWith({ owner: 'sub::june' }, expect.anything());
+  expect(Rsvp.rsvpsByOwner).toHaveBeenLastCalledWith(
+    { owner: 'sub::june' },
+    { limit: 1000, nextToken: 'more' },
   );
-const lastUrl = () => decodeURIComponent(String(fetch.mock.lastCall?.[0]));
-
-beforeEach(() => fetch.mockReset());
-
-it('loads events with their replies in one request', async () => {
-  answer([sampleEvent()]);
-  expect(await fetchEvents()).toEqual([sampleEvent()]);
-  expect(lastUrl()).toContain('rsvps(id,name,status,party_size,note,created_at)');
 });
 
-it('returns the created event, with no replies yet', async () => {
-  const { rsvps: _none, ...row } = sampleEvent();
-  answer(row, 201);
-  expect(await createEvent(row)).toEqual({ ...row, rsvps: [] });
+it('gives each event an unguessable address', async () => {
+  const [first, second] = [await createEvent(row), await createEvent(row)];
+  expect(first.id).toMatch(/^[a-z2-9]{12}$/);
+  expect(first.id).not.toBe(second.id);
+  expect(Event.create).toHaveBeenCalledWith(
+    expect.objectContaining({ id: first.id, canceled: false }),
+  );
 });
 
-it('changes only the row it was given', async () => {
-  answer(null, 204);
+it('changes only what it was given', async () => {
   await updateEvent({ id: 'e1', change: { canceled: true } });
-  expect(lastUrl()).toContain('events?id=eq.e1');
-  await deleteEvent('e2');
-  expect(lastUrl()).toContain('events?id=eq.e2');
-  await removeRsvp({ eventId: 'e1', rsvpId: 'r1' });
-  expect(lastUrl()).toContain('rsvps?id=eq.r1');
+  expect(Event.update).toHaveBeenCalledWith({ id: 'e1', canceled: true });
+  await removeRsvp(sampleRsvp());
+  expect(Rsvp.delete).toHaveBeenCalledWith({ eventId: 'event-1', id: 'rsvp-1' });
+});
+
+it('clears an event’s replies along with it', async () => {
+  await deleteEvent(sampleEvent({ rsvps: [sampleRsvp(), sampleRsvp({ id: 'rsvp-2' })] }));
+  expect(Event.delete).toHaveBeenCalledWith({ id: 'event-1' });
+  expect(Rsvp.delete).toHaveBeenCalledTimes(2);
 });
 
 it('turns a failure into a sentence for the host', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  answer({ code: '42501', message: 'permission denied', details: null, hint: null }, 403);
+  const refused = { data: null, errors: [{ message: 'Unauthorized' }] };
+  Event.eventsByOwner.mockResolvedValue(refused);
+  Event.create.mockResolvedValue(refused);
   await expect(fetchEvents()).rejects.toThrow('Couldn’t load your events.');
-  await expect(createEvent(sampleEvent())).rejects.toThrow('Couldn’t create the event. Try again.');
+  await expect(createEvent(row)).rejects.toThrow('Couldn’t create the event. Try again.');
 });

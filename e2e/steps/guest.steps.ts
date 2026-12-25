@@ -16,8 +16,8 @@ async function openInvite(page: Page, slug: string) {
 
 Given(
   'a host is throwing {string} at {string}',
-  async ({ world }, title: string, place: string) => {
-    Object.assign(world, await throwEvent(title, place));
+  async ({ request, world }, title: string, place: string) => {
+    Object.assign(world, await throwEvent(request, title, place));
   },
 );
 Given('the host cancels the event', async ({ world }) => world.cancel());

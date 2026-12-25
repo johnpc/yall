@@ -1,57 +1,78 @@
-import { backend } from '../../lib/backend';
-import { siteOrigin } from '../../lib/inviteLink';
+import * as cognito from 'aws-amplify/auth';
+import '../../lib/backend';
 
 export interface Host {
-  id: string;
+  /** How AppSync records ownership: `<sub>::<username>`. */
+  owner: string;
   name: string;
   email: string;
 }
 
 const MESSAGES: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: 'That email and password don’t match.',
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'You already have an account. Sign in instead.',
-  PASSWORD_TOO_SHORT: 'Use at least 8 characters for your password.',
-  INVALID_EMAIL: 'Check the email address.',
-  INVALID_TOKEN: 'This reset link has expired. Request a new one.',
+  NotAuthorizedException: 'That email and password don’t match.',
+  UserNotFoundException: 'That email and password don’t match.',
+  UsernameExistsException: 'You already have an account. Sign in instead.',
+  InvalidPasswordException:
+    'Use at least 8 characters, with upper and lower case, a number and a symbol.',
+  CodeMismatchException: 'That code isn’t right. Check the latest email.',
+  ExpiredCodeException: 'That code has expired. Start again to get a new one.',
+  LimitExceededException: 'Too many tries. Wait a few minutes.',
+  NetworkError: 'Can’t reach yall. Check your connection.',
 };
 
-interface AuthFailure {
-  code?: string;
-  status?: number;
-}
-
-/** Turns an auth error into a sentence for the person signing in. */
-export function check(error: AuthFailure | null): void {
-  if (!error) return;
-  if (error.status === 0) throw new Error('Can’t reach yall. Check your connection.');
-  throw new Error(MESSAGES[error.code ?? ''] ?? 'That didn’t work. Try again in a minute.');
+/** Runs a Cognito call, turning a refusal into a sentence for the person signing in. */
+async function friendly<Result>(call: Promise<Result>): Promise<Result> {
+  try {
+    return await call;
+  } catch (error) {
+    const name = error instanceof Error ? error.name : '';
+    throw new Error(MESSAGES[name] ?? 'That didn’t work. Try again in a minute.', { cause: error });
+  }
 }
 
 export async function fetchHost(): Promise<Host | null> {
-  const { data, error } = await backend.auth.getSession();
-  check(error);
-  const user = data.session?.user;
-  return user ? { id: user.id, name: user.name ?? '', email: user.email ?? '' } : null;
+  const { tokens } = await friendly(cognito.fetchAuthSession());
+  const claims = tokens?.idToken?.payload;
+  if (!claims) return null;
+  return {
+    owner: `${claims.sub}::${claims['cognito:username']}`,
+    name: String(claims.name ?? ''),
+    email: String(claims.email ?? ''),
+  };
 }
 
-export async function signIn(email: string, password: string): Promise<void> {
-  check((await backend.auth.signIn.email({ email, password })).error);
+/** Resolves to false when the account still needs its emailed code; a new one is on its way. */
+export async function signIn(email: string, password: string): Promise<boolean> {
+  const { nextStep } = await friendly(cognito.signIn({ username: email, password }));
+  if (nextStep.signInStep !== 'CONFIRM_SIGN_UP') return true;
+  await friendly(cognito.resendSignUpCode({ username: email }));
+  return false;
 }
 
 export async function signUp(name: string, email: string, password: string): Promise<void> {
-  check((await backend.auth.signUp.email({ name, email, password })).error);
-}
-
-export async function signOut(): Promise<void> {
-  check((await backend.auth.signOut()).error);
-}
-
-export async function requestReset(email: string): Promise<void> {
-  check(
-    (await backend.auth.requestPasswordReset({ email, redirectTo: `${siteOrigin()}/reset` })).error,
+  await friendly(
+    cognito.signUp({ username: email, password, options: { userAttributes: { email, name } } }),
   );
 }
 
-export async function resetPassword(token: string, newPassword: string): Promise<void> {
-  check((await backend.auth.resetPassword({ token, newPassword })).error);
+export async function confirmSignUp(email: string, code: string): Promise<void> {
+  await friendly(cognito.confirmSignUp({ username: email, confirmationCode: code }));
+}
+
+export async function requestReset(email: string): Promise<void> {
+  await friendly(cognito.resetPassword({ username: email }));
+}
+
+export async function confirmReset(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<void> {
+  await friendly(
+    cognito.confirmResetPassword({ username: email, confirmationCode: code, newPassword }),
+  );
+}
+
+export async function signOut(): Promise<void> {
+  await friendly(cognito.signOut());
 }

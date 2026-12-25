@@ -3,7 +3,6 @@ import { IonReactRouter } from '@ionic/react-router';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import { LoadState } from './components/LoadState';
-import { ResetPage } from './features/auth/ResetPage';
 import { SignInPage } from './features/auth/SignInPage';
 import { useSession } from './features/auth/useSession';
 import { EventListPage } from './features/events/EventListPage';
@@ -25,7 +24,6 @@ const HostRoutes = () => (
     <Route path="/events/:id" element={<EventPage />} />
     <Route path="/events/:id/edit" element={<EventEditorPage />} />
     <Route path="/settings" element={<SettingsPage />} />
-    <Route path="/reset" element={<ResetPage />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </IonRouterOutlet>
 );
@@ -33,7 +31,6 @@ const HostRoutes = () => (
 /** Signing in keeps the address, so a deep link lands where it pointed. */
 const VisitorRoutes = () => (
   <IonRouterOutlet>
-    <Route path="/reset" element={<ResetPage />} />
     <Route path="*" element={<SignInPage />} />
   </IonRouterOutlet>
 );

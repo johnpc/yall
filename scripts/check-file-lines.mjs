@@ -12,7 +12,7 @@ const MAX_LINES = 100;
 // Every source tree we author — app code AND Amplify backend LOGIC (the seed
 // runner + helpers included). Only pure fixture DATA is exempt, since it's
 // readable records, not shipped logic.
-const ROOTS = ['src', 'shared', 'server', 'guest'].map((d) => join(process.cwd(), d));
+const ROOTS = ['src', 'shared', 'server', 'guest', 'amplify'].map((d) => join(process.cwd(), d));
 const SKIP_DIRS = new Set(['node_modules', '.amplify', 'dist', 'build']);
 // Exempt DECLARATIVE definitions only — Amplify resource/backend config and
 // fixture data. Backend LOGIC (the seed runner + helpers, future Lambda

@@ -46,16 +46,16 @@ describe('detailsFrom', () => {
   it('uses the device’s zone for new events', () => {
     expect(detailsFrom(draft)).toMatchObject({
       title: 'Supper',
-      starts_at: '2027-01-17T00:00:00.000Z',
-      time_zone: 'America/Detroit',
+      startsAt: '2027-01-17T00:00:00.000Z',
+      timeZone: 'America/Detroit',
     });
   });
   it('keeps the event’s zone until its times change', () => {
-    const event = sampleEvent({ time_zone: 'Asia/Tokyo' });
-    expect(detailsFrom({ ...draftFrom(event), title: 'New name' }, event).time_zone).toBe(
+    const event = sampleEvent({ timeZone: 'Asia/Tokyo' });
+    expect(detailsFrom({ ...draftFrom(event), title: 'New name' }, event).timeZone).toBe(
       'Asia/Tokyo',
     );
-    expect(detailsFrom({ ...draftFrom(event), ends: '2027-01-16T23:00' }, event).time_zone).toBe(
+    expect(detailsFrom({ ...draftFrom(event), ends: '2027-01-16T23:00' }, event).timeZone).toBe(
       'America/Detroit',
     );
   });

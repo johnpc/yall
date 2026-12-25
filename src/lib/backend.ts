@@ -1,8 +1,9 @@
-import { createClient } from '@aws-amplifygen3/backend-client-js';
-import type { Database } from '../../shared/database';
+import { Amplify } from 'aws-amplify';
+import { generateClient } from 'aws-amplify/data';
+import outputs from '../../amplify_outputs.json';
+import type { Schema } from '../../amplify/data/resource';
 
-/** One client for sign-in and data: once signed in, every query runs as that host. */
-export const backend = createClient<Database>(
-  import.meta.env.AMPLIFY_BACKEND_URL,
-  import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
-);
+Amplify.configure(outputs);
+
+/** Every call runs as the signed-in host, who can reach only their own rows. */
+export const backend = generateClient<Schema>();

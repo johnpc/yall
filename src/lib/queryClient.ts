@@ -19,5 +19,5 @@ export const queryClient = new QueryClient({
 export const persistOptions = {
   persister: createSyncStoragePersister({ storage: window.localStorage, key: 'yall:cache' }),
   maxAge: WEEK,
-  buster: '1',
+  buster: '2',
 };

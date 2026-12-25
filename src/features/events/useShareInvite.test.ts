@@ -8,7 +8,7 @@ const share = vi.hoisted(() => vi.fn());
 vi.mock('@capacitor/share', () => ({ Share: { share } }));
 
 afterEach(() => vi.unstubAllGlobals());
-const link = `${window.location.origin}/e/abc123def456`;
+const link = `${window.location.origin}/e/event-1`;
 
 it('shares the bare link, so iMessage shows the full preview', async () => {
   vi.stubGlobal('navigator', { share: vi.fn() });

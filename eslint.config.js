@@ -12,6 +12,7 @@ export default tseslint.config(
     ignores: [
       'dist',
       'build-server',
+      '.amplify-hosting',
       'coverage',
       '.amplify',
       '.features-gen',

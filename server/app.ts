@@ -23,9 +23,11 @@ export interface AppOptions {
   store: InviteStore;
   now?: () => Date;
   appStoreId?: string;
+  /** The host app's page, for every address that isn't the server's own. */
+  shell?: string;
 }
 
-export function createApp({ store, now = () => new Date(), appStoreId }: AppOptions): Hono {
+export function createApp({ store, now = () => new Date(), appStoreId, shell }: AppOptions): Hono {
   const app = new Hono();
 
   const notFound = (c: Context) => c.html(notFoundPage, 404, { 'cache-control': 'no-store' });
@@ -63,6 +65,10 @@ export function createApp({ store, now = () => new Date(), appStoreId }: AppOpti
 
   app.get('/.well-known/apple-app-site-association', (c) => c.json(APPLE_APP_SITE_ASSOCIATION));
   app.route('/api', createApi(store));
+  if (shell) {
+    app.get('/e', notFound);
+    app.get('*', (c) => c.html(shell, 200, { 'cache-control': EDGE_CACHE }));
+  }
   app.notFound(notFound);
   app.onError((error, c) => {
     if (error instanceof HTTPException) return error.getResponse();

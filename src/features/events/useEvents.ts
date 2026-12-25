@@ -8,7 +8,7 @@ import {
   updateEvent,
   type EventChange,
   type HostEvent,
-  type RsvpRemoval,
+  type HostRsvp,
 } from './eventsApi';
 
 const EVENTS_KEY = ['events'];
@@ -48,15 +48,15 @@ export const useUpdateEvent = () =>
   );
 
 export const useDeleteEvent = () =>
-  useListMutation<HostEvent, string>(EVENTS_KEY, deleteEvent, (list, id) =>
+  useListMutation<HostEvent, HostEvent>(EVENTS_KEY, deleteEvent, (list, { id }) =>
     list.filter((event) => event.id !== id),
   );
 
 export const useRemoveRsvp = () =>
-  useListMutation<HostEvent, RsvpRemoval>(EVENTS_KEY, removeRsvp, (list, { eventId, rsvpId }) =>
+  useListMutation<HostEvent, HostRsvp>(EVENTS_KEY, removeRsvp, (list, { eventId, id }) =>
     list.map((event) =>
       event.id === eventId
-        ? { ...event, rsvps: event.rsvps.filter((rsvp) => rsvp.id !== rsvpId) }
+        ? { ...event, rsvps: event.rsvps.filter((rsvp) => rsvp.id !== id) }
         : event,
     ),
   );

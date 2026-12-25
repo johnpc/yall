@@ -1,5 +1,12 @@
 {
-  "entry": ["guest/main.ts", "scripts/*.mjs", "e2e/steps/*.ts"],
-  "project": ["{src,shared,server,guest,e2e}/**/*.{ts,tsx}", "scripts/*.mjs", "*.ts"],
-  "ignoreDependencies": ["@aws-amplifygen3/adapter-nodejs"]
+  "entry": [
+    "guest/main.ts",
+    "server/liveStore.ts",
+    "scripts/*.mjs",
+    "e2e/steps/*.ts",
+    "e2e/fake/{instance,eventsApi,authApi}.ts",
+    "amplify/backend.ts"
+  ],
+  "project": ["{src,shared,server,guest,e2e,amplify}/**/*.{ts,tsx}", "scripts/*.mjs", "*.ts"],
+  "ignoreDependencies": []
 }

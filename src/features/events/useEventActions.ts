@@ -18,14 +18,14 @@ export function useEventActions() {
       onConfirm: () => update.mutate({ id, change: { canceled: true } }),
     });
   const restore = ({ id }: HostEvent) => update.mutate({ id, change: { canceled: false } });
-  const destroy = ({ id, title }: HostEvent) =>
+  const destroy = (event: HostEvent) =>
     ask({
-      header: `Delete ${title}?`,
+      header: `Delete ${event.title}?`,
       message: 'The invite link stops working and all replies are deleted.',
       confirm: 'Delete',
       onConfirm: () => {
         navigate('/', { replace: true });
-        remove.mutate(id);
+        remove.mutate(event);
       },
     });
   return { cancel, restore, destroy };

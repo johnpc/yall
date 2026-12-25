@@ -1,102 +1,101 @@
+import * as cognito from 'aws-amplify/auth';
 import { screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
 import * as eventsApi from '../events/eventsApi';
 
-const auth = vi.hoisted(() => ({
-  getSession: vi.fn(),
-  signOut: vi.fn(),
-  signIn: { email: vi.fn() },
-  signUp: { email: vi.fn() },
-  requestPasswordReset: vi.fn(),
-  resetPassword: vi.fn(),
-}));
-vi.mock('../../lib/backend', () => ({ backend: { auth } }));
+vi.mock('../../lib/backend', () => ({ backend: {} }));
+vi.mock('aws-amplify/auth');
+const auth = vi.mocked(cognito, { partial: true, deep: true });
 
-const june = { id: 'host-1', name: 'June', email: 'june@example.com' };
-const signedIn = { data: { session: { user: june } }, error: null };
-const signedOut = { data: { session: null }, error: null };
+const payload = { sub: 'sub', 'cognito:username': 'sub', name: 'June', email: 'june@example.com' };
+const beSignedIn = () =>
+  auth.fetchAuthSession.mockResolvedValue({
+    tokens: { accessToken: { payload }, idToken: { payload } },
+  });
+const refusal = (name: string) => Object.assign(new Error('raw AWS text'), { name });
 
 beforeEach(() => {
-  auth.getSession.mockResolvedValue(signedOut);
-  for (const call of [
-    auth.signOut,
-    auth.signIn.email,
-    auth.signUp.email,
-    auth.requestPasswordReset,
-    auth.resetPassword,
-  ])
-    call.mockReset().mockResolvedValue({ error: null });
+  vi.resetAllMocks();
+  auth.fetchAuthSession.mockResolvedValue({});
+  auth.signIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
   vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([]);
 });
 
-describe('signing in', () => {
-  it('creates an account and lands on the events', async () => {
+describe('signing up', () => {
+  it('confirms the emailed code and lands on the events', async () => {
     renderApp();
     await screen.findByText('Invites worth opening');
     typeInto('Your name', 'June');
     typeInto('Email', ' june@example.com ');
-    typeInto('Password', 'long enough');
-    auth.getSession.mockResolvedValue(signedIn);
+    typeInto('Password', 'Long-enough-1');
+    submitForm();
+    expect(await screen.findByText('Check your email')).toBeInTheDocument();
+    expect(auth.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({ username: 'june@example.com', password: 'Long-enough-1' }),
+    );
+    typeInto('Code', '123456 ');
+    beSignedIn();
     submitForm();
     expect(await screen.findByText('Who’s coming over?')).toBeInTheDocument();
-    expect(auth.signUp.email).toHaveBeenCalledWith({
-      name: 'June',
-      email: 'june@example.com',
-      password: 'long enough',
+    expect(auth.confirmSignUp).toHaveBeenCalledWith({
+      username: 'june@example.com',
+      confirmationCode: '123456',
     });
   });
+});
 
+describe('signing in', () => {
   it.each([
-    [{ code: 'INVALID_EMAIL_OR_PASSWORD', status: 401 }, 'That email and password don’t match.'],
-    [{ status: 0 }, 'Can’t reach yall. Check your connection.'],
-    [{ code: 'SOMETHING_NEW', status: 500 }, 'That didn’t work. Try again in a minute.'],
-  ])('explains a refusal', async (error, message) => {
-    auth.signIn.email.mockResolvedValue({ error });
+    ['NotAuthorizedException', 'That email and password don’t match.'],
+    ['UserNotFoundException', 'That email and password don’t match.'],
+    ['NetworkError', 'Can’t reach yall. Check your connection.'],
+    ['SomethingNew', 'That didn’t work. Try again in a minute.'],
+  ])('explains %s', async (name, message) => {
+    auth.signIn.mockRejectedValue(refusal(name));
     renderApp();
     await tap('I have an account');
     submitForm();
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
-  it('emails a reset link', async () => {
+  it('sends a fresh code to someone who never confirmed', async () => {
+    auth.signIn.mockResolvedValue({
+      isSignedIn: false,
+      nextStep: { signInStep: 'CONFIRM_SIGN_UP' },
+    });
     renderApp();
     await tap('I have an account');
-    await tap('Forgot password?');
     typeInto('Email', 'june@example.com');
     submitForm();
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'If june@example.com has an account',
-    );
-    expect(auth.requestPasswordReset).toHaveBeenCalledWith({
-      email: 'june@example.com',
-      redirectTo: `${window.location.origin}/reset`,
-    });
+    expect(await screen.findByText('Check your email')).toBeInTheDocument();
+    expect(auth.resendSignUpCode).toHaveBeenCalledWith({ username: 'june@example.com' });
   });
 });
 
-describe('the reset link', () => {
-  it('saves a new password', async () => {
-    renderApp('/reset?token=t0k3n');
-    await screen.findByText('Choose a new password');
-    typeInto('New password', 'even longer');
-    submitForm();
-    await waitFor(() => expect(window.location.pathname).toBe('/'));
-    expect(auth.resetPassword).toHaveBeenCalledWith({ token: 't0k3n', newPassword: 'even longer' });
-  });
-
-  it('spots a cut-off link', async () => {
-    renderApp('/reset');
-    expect(await screen.findByRole('alert')).toHaveTextContent('This reset link is incomplete');
+it('resets a forgotten password and signs in', async () => {
+  renderApp();
+  await tap('I have an account');
+  await tap('Forgot password?');
+  typeInto('Email', 'june@example.com');
+  submitForm();
+  expect(await screen.findByText('Choose a new password')).toBeInTheDocument();
+  typeInto('Code', '654321');
+  typeInto('New password', 'Even-longer-2');
+  beSignedIn();
+  submitForm();
+  expect(await screen.findByText('Who’s coming over?')).toBeInTheDocument();
+  expect(auth.confirmResetPassword).toHaveBeenCalledWith({
+    username: 'june@example.com',
+    confirmationCode: '654321',
+    newPassword: 'Even-longer-2',
   });
 });
 
-describe('settings', () => {
-  it('signs out', async () => {
-    auth.getSession.mockResolvedValue(signedIn);
-    renderApp('/settings');
-    expect(await screen.findByText('june@example.com')).toBeInTheDocument();
-    await tap('Sign out');
-    await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
-  });
+it('signs out from settings', async () => {
+  beSignedIn();
+  renderApp('/settings');
+  expect(await screen.findByText('june@example.com')).toBeInTheDocument();
+  await tap('Sign out');
+  await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
 });

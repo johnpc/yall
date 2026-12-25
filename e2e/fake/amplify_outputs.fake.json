@@ -1,0 +1,16 @@
+{
+  "version": "1.4",
+  "auth": {
+    "aws_region": "us-west-2",
+    "user_pool_id": "us-west-2_fake00000",
+    "user_pool_client_id": "fake",
+    "identity_pool_id": "us-west-2:00000000-0000-0000-0000-000000000000"
+  },
+  "data": {
+    "url": "https://fake.invalid/graphql",
+    "aws_region": "us-west-2",
+    "default_authorization_type": "AMAZON_COGNITO_USER_POOLS",
+    "authorization_types": []
+  },
+  "custom": { "eventTable": "events", "rsvpTable": "rsvps", "inviteServerRole": "" }
+}

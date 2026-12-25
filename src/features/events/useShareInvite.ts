@@ -6,7 +6,7 @@ import type { HostEvent } from './eventsApi';
 
 /** Sharing only the link, with no extra text, is what makes iMessage draw the full preview. */
 export function useShareInvite(event: HostEvent) {
-  const url = inviteLink(event.slug);
+  const url = inviteLink(event.id);
   const copy = async () => {
     await navigator.clipboard.writeText(url);
     showToast('Link copied');

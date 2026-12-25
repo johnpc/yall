@@ -5,8 +5,8 @@ import { groupReplies, splitByTime } from './summary';
 it('counts people, not replies', () => {
   const groups = groupReplies([
     sampleRsvp(),
-    sampleRsvp({ id: '2', party_size: 1 }),
-    sampleRsvp({ id: '3', status: 'no', party_size: 1 }),
+    sampleRsvp({ id: '2', partySize: 1 }),
+    sampleRsvp({ id: '3', status: 'no', partySize: 1 }),
   ]);
   expect(groups.map(({ label, people }) => [label, people])).toEqual([
     ['Going', 3],
@@ -17,7 +17,7 @@ it('counts people, not replies', () => {
 
 it('lists the next event first and the latest past event first', () => {
   const on = (id: string, day: string) =>
-    sampleEvent({ id, starts_at: `${day}T00:00:00Z`, ends_at: `${day}T03:00:00Z` });
+    sampleEvent({ id, startsAt: `${day}T00:00:00Z`, endsAt: `${day}T03:00:00Z` });
   const events = [
     on('later', '2027-03-01'),
     on('old', '2026-01-01'),
