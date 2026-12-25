@@ -33,7 +33,10 @@ struct InviteAPI {
 
     func load() async throws -> LiveInvite {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        // Times arrive with milliseconds, which the built-in `.iso8601` strategy refuses.
+        decoder.dateDecodingStrategy = .custom { decoder in
+            try Date(decoder.singleValueContainer().decode(String.self), strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true))
+        }
         return try decoder.decode(LiveInvite.self, from: try await send(request("/api/invites/\(slug)")))
     }
 
