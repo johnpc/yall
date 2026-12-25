@@ -45,7 +45,7 @@ npm install
 npm run local      # Postgres, sign-in and the dev server on http://localhost:5173
 npm run seed       # a demo host with six events
 npm run quality    # lint, types, tests, coverage, dead and duplicate code, build
-npm run test:e2e   # Gherkin scenarios against the local backend
+npm run test:e2e   # Gherkin scenarios, while `npm run local` is up
 ```
 
 Deploy with `aws amplifygen3 deploy` (preview), then `aws amplifygen3 deploy -e production`.

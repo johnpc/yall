@@ -56,6 +56,13 @@ jobs:
           unzip -q "$RUNNER_TEMP/aws.zip" -d "$RUNNER_TEMP"
           sudo "$RUNNER_TEMP/aws/install" --update
       - run: npx playwright install --with-deps chromium
+      - name: Start the backend and dev server
+        # Its own step, not Playwright's webServer: stopping `local run` leaves its dev
+        # server holding the output pipe, and Playwright would wait on that forever.
+        run: |
+          nohup aws amplifygen3 local run > "$RUNNER_TEMP/local-run.log" 2>&1 &
+          timeout 240 sh -c 'until curl -sf -o /dev/null http://localhost:5173; do sleep 2; done' \
+            || { cat "$RUNNER_TEMP/local-run.log"; exit 1; }
       - run: npx bddgen && npx playwright test --trace off ${{ matrix.area.paths }}
       - uses: actions/upload-artifact@v5
         if: failure()
