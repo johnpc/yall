@@ -55,6 +55,19 @@ link to it.
   `VIDEO=1 npm run test:e2e` records every scenario to `test-results/`, and
   `scripts/screenshots.mjs` captures the host app and an invite at phone, tablet and desktop sizes.
 
+## Shipping the iOS app
+
+- `.github/workflows/ios-deploy.yml` runs on the Mac mini after CI passes on `main` and uploads to
+  TestFlight through `johnpc/ci-workflows` (`ios-deploy-capacitor.yml`). It needs these repo
+  secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT`, `TEAM_ID`, `CI_KEYCHAIN_PASSWORD`,
+  `DEPLOY_PAT`, `AMPLIFY_OUTPUTS_BASE64` (the deployed backend's `amplify_outputs.json`, base64).
+- Bundle ids `com.johncorser.yall` and `com.johncorser.yall.Clip` are registered on the team; the
+  App Store Connect record is "yall" (SKU `yall`). The App Clip capability can't be set through the
+  App Store Connect API, so it was enabled once by an automatic-signing archive from Xcode; the CI
+  profiles pick it up from the App ID.
+- The invite page adds the App Clip card only when the server has `APPLE_APP_STORE_ID`. Leave it
+  unset until the app is live on the App Store: the card points at a store listing.
+
 ## Done means
 
 1. A Gherkin scenario in `e2e/features/` and unit tests beside the code.

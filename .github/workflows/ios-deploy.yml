@@ -1,0 +1,36 @@
+name: iOS Deploy
+
+# After CI passes on main (or on a manual run): build the web bundle with the real
+# backend config, sync it into ios/App, prove the app launches in a fresh simulator,
+# then sign from the Mac mini's CI keychain, archive (the App Clip rides along as an
+# embedded target), upload to App Store Connect and hand the build to TestFlight.
+# A version that already exists is bumped through an auto-merging PR. It never
+# submits for App Store review. Never on pull_request: fork PRs must not reach the
+# self-hosted Mac mini.
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    uses: johnpc/ci-workflows/.github/workflows/ios-deploy-capacitor.yml@v1
+    secrets: inherit
+    with:
+      bundle-id: com.johncorser.yall
+      archive-name: yall
+      ref: main
+      # The host app signs in to Cognito and reads AppSync, so the native build
+      # carries the deployed backend's config, never the fake one.
+      amplify-outputs-path: amplify_outputs.json
+      external-beta: true
+      bump: patch
+      timeout-minutes: 90
