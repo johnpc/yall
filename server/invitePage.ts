@@ -52,7 +52,7 @@ const after = (invite: Invite, over: boolean) => {
   return html`<section class="after" id="after" ${raw(shown ? '' : 'hidden')}>
     <h2>After the party</h2>
     <p id="after-note">${invite.afterNote}</p>
-    <a class="button" id="after-link" href="${href}" target="_blank" rel="noopener" ${raw(href ? '' : 'hidden')}>${href ? linkLabel(href) : ''}</a>
+    <a class="button" id="after-link" href="${href}" target="_blank" rel="noopener" ${raw(href ? '' : 'hidden')}>${href ? `Open ${new URL(href).hostname}` : ''}</a>
   </section>`;
 };
 

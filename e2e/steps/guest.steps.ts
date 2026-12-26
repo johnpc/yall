@@ -74,8 +74,8 @@ When(
     await request.post('/fake', { data: { op: 'update', owner: world.owner, input } });
   },
 );
-Then('they see a link to {string}', async ({ page }, label: string) => {
-  await expect(page.getByRole('link', { name: label })).toHaveAttribute('href', `https://${label}`);
+Then('they see a link {string} to {string}', async ({ page }, label: string, href: string) => {
+  await expect(page.getByRole('link', { name: label })).toHaveAttribute('href', href);
 });
 When('they come back later', async ({ page, world }) => openInvite(page, world.slug));
 When("someone opens an invite that doesn't exist", async ({ page }) => {

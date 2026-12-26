@@ -10,6 +10,9 @@ import {
 import { useParams } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
 import { eventPhase, isOpen } from '../../../shared/phase';
+import { untexted } from '../../../shared/roster';
+import { canTextEveryone } from '../guests/batch';
+import { useGuests } from '../guests/useGuests';
 import { bannerUrl } from '../../lib/inviteLink';
 import { AfterParty } from './AfterParty';
 import type { HostEvent } from './eventsApi';
@@ -30,6 +33,15 @@ const CLOSED_HELP = {
 
 function EventDetail({ event }: { event: HostEvent }) {
   const phase = eventPhase(event, new Date());
+  const { guests } = useGuests(event.id);
+  // While invites still have to go out to the list, texting them is the job; the link steps back.
+  const texting = isOpen(phase) && canTextEveryone() && untexted(guests, event.rsvps).length > 0;
+  const fresh = event.rsvps.length === 0;
+  const share = isOpen(phase) ? (
+    <SharePanel event={event} primary={!texting} />
+  ) : (
+    <p className="muted event-closed">{CLOSED_HELP[phase]}</p>
+  );
   return (
     <div className="page event-page">
       <InviteCard
@@ -40,12 +52,9 @@ function EventDetail({ event }: { event: HostEvent }) {
       >
         {PHASE_LABELS[phase] && <strong>{PHASE_LABELS[phase]}</strong>}
       </InviteCard>
+      {fresh && share}
       <ReplyList event={event} />
-      {isOpen(phase) ? (
-        <SharePanel event={event} />
-      ) : (
-        <p className="muted event-closed">{CLOSED_HELP[phase]}</p>
-      )}
+      {!fresh && share}
       {phase === 'over' && <AfterParty event={event} />}
       <GuestList event={event} />
       <EventFooter event={event} />

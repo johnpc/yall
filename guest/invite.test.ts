@@ -185,7 +185,7 @@ describe('the invite script', () => {
     expect(text('#after-note')).toBe('Thanks for coming!');
     const link = document.querySelector<HTMLAnchorElement>('#after-link');
     expect(link?.href).toBe('https://photos.example/nye');
-    expect(link?.textContent).toBe('photos.example/nye');
+    expect(link?.textContent).toBe('Open photos.example');
     expect(document.querySelector('#bar')).toHaveAttribute('hidden');
   });
 

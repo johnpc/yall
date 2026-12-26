@@ -10,6 +10,11 @@ const STOPPED = 'stopped';
 
 export const shortcutFile = (): string => `${siteOrigin()}/${SHORTCUT}.shortcut`;
 
+/** Set once the shortcut has come back to this device: the how-to line can go. */
+const RAN_KEY = 'yall:shortcut-ran';
+export const shortcutHasRun = (): boolean => localStorage.getItem(RAN_KEY) !== null;
+export const rememberShortcutRan = (): void => localStorage.setItem(RAN_KEY, '1');
+
 /** Shortcuts, and so texting everyone at once, exists only on Apple's devices. */
 export const canTextEveryone = (): boolean =>
   /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);

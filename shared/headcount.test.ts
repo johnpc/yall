@@ -40,7 +40,9 @@ describe('the headcount', () => {
     expect(headcount(rsvps, 'going')).toBe(3);
   });
 
-  it('keeps two people who share a name and both replied', () => {
-    expect(headcount([reply('Sam'), reply('Sam')], 'going')).toBe(2);
+  it('counts a name once when it replies again, with the latest answer', () => {
+    const again = { ...reply('Sam'), status: 'maybe' as const };
+    expect(headcount([reply('Sam'), reply('Ana'), again], 'going')).toBe(1);
+    expect(headcount([reply('Sam'), reply('Ana'), again], 'maybe')).toBe(1);
   });
 });

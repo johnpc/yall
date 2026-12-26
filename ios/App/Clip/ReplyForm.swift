@@ -33,7 +33,7 @@ struct ReplyForm: View {
             .navigationTitle(draft.status.label)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Not yet") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Send reply", action: submit).disabled(name.isEmpty || isSending)
                 }

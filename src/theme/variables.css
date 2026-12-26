@@ -26,6 +26,7 @@
   --ion-color-primary-shade: #a82d18;
   --ion-color-primary-tint: #d1492f;
   --yall-link: #a82d18;
+  --yall-good: #1f7a4d;
   --yall-muted: #6b5752;
   --yall-card: #f6efec;
   --yall-line: #dfd2cd;
@@ -40,6 +41,7 @@
 
 :root[data-theme='dark'] {
   --yall-link: #ff9a80;
+  --yall-good: #6fd39a;
   --yall-muted: #c3aba4;
   --yall-card: #2a1e1b;
   --yall-line: #4b3732;
@@ -82,7 +84,7 @@ h2 {
   padding: 1rem 1.25rem calc(3rem + env(safe-area-inset-bottom));
 }
 /* A phone app first; on a wide screen it spreads out instead of standing in a narrow column. */
-@media (min-width: 60rem) {
+@media (min-width: 48rem) {
   .page {
     max-width: 68rem;
     padding-inline: 2.5rem;

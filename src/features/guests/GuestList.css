@@ -29,8 +29,26 @@
   color: var(--yall-muted);
 }
 .roster-going {
-  color: var(--ion-color-primary);
+  color: var(--yall-good);
   font-weight: 600;
+}
+.roster-no {
+  text-decoration: line-through;
+}
+.guest-actions,
+.add-guest-folded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.guest-actions ion-button,
+.add-guest-folded ion-button {
+  margin: 0;
+}
+.shortcut-hint {
+  margin: -0.25rem 0 0;
+  font-size: 0.875rem;
 }
 .add-guest {
   display: grid;
@@ -57,6 +75,9 @@
   row-gap: 0;
 }
 .texted {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   flex-basis: 100%;
   min-height: 2rem;
   padding: 0;
@@ -66,9 +87,13 @@
   font: inherit;
   font-size: 0.875rem;
   text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
   cursor: pointer;
+}
+.texted ion-icon {
+  font-size: 1.125rem;
+}
+.texted.is-texted {
+  color: var(--yall-good);
 }
 .text-everyone {
   display: grid;

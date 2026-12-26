@@ -2,11 +2,12 @@ import { IonButton } from '@ionic/react';
 import type { HostEvent } from './eventsApi';
 import { useShareInvite } from './useShareInvite';
 
-export function SharePanel({ event }: { event: HostEvent }) {
+/** `primary` is false while texting the guest list is the job at hand; the link is then the fallback. */
+export function SharePanel({ event, primary = true }: { event: HostEvent; primary?: boolean }) {
   const { url, share, copy } = useShareInvite(event);
   return (
     <section className="share-panel">
-      <IonButton expand="block" onClick={share}>
+      <IonButton expand="block" fill={primary ? 'solid' : 'outline'} onClick={share}>
         Send the invite
       </IonButton>
       <div>

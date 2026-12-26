@@ -37,6 +37,6 @@ export const replySheet = html`<dialog id="sheet" aria-labelledby="sheet-title">
     </label>
     <p id="reply-error" role="alert"></p>
     <button class="button" id="send">Send reply</button>
-    <button class="quiet" type="button" id="close-sheet">Not yet</button>
+    <button class="quiet" type="button" id="close-sheet">Close</button>
   </form>
 </dialog>`;

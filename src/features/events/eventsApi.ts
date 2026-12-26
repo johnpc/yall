@@ -63,7 +63,7 @@ export async function fetchEvents(): Promise<HostEvent[]> {
     bannerKey: event.bannerKey ?? '',
     afterNote: event.afterNote ?? '',
     afterLink: event.afterLink ?? '',
-    rsvps: replies.get(event.id) ?? [],
+    rsvps: (replies.get(event.id) ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
   }));
 }
 

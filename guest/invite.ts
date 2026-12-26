@@ -51,8 +51,9 @@ export async function startInvite(): Promise<void> {
   const refresh = async () => {
     const live = await fetchLive(slug).catch(() => null);
     if (!live) return;
-    // Safari cleared this page's storage; the server's cookie still knows the guest.
-    if (live.guest.token && !savedToken()) saveToken(live.guest.token);
+    // The server's word on who this is wins: a cookie Safari kept when storage was cleared, or a
+    // fresh token when a personal link named someone other than the guest this device remembers.
+    if (live.guest.token && live.guest.token !== savedToken()) saveToken(live.guest.token);
     show(live);
   };
   const ready = refresh();

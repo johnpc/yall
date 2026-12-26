@@ -5,8 +5,8 @@ import { groupByTiming, groupReplies } from './summary';
 it('counts people, not replies', () => {
   const groups = groupReplies([
     sampleRsvp(),
-    sampleRsvp({ id: '2', partySize: 1 }),
-    sampleRsvp({ id: '3', status: 'no', partySize: 1 }),
+    sampleRsvp({ id: '2', name: 'Ben Osei', partySize: 1 }),
+    sampleRsvp({ id: '3', name: 'Cy Park', status: 'no', partySize: 1 }),
   ]);
   expect(groups.map(({ label, people }) => [label, people])).toEqual([
     ['Going', 3],

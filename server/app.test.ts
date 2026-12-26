@@ -59,7 +59,7 @@ describe('the invite page', () => {
     expect(page).toContain('<section class="after" id="after" >');
     expect(page).toContain('Thanks for coming!');
     expect(page).toContain('href="https://photos.example/nye"');
-    expect(page).toContain('photos.example/nye</a>');
+    expect(page).toContain('Open photos.example</a>');
     const early = await (await get(`/e/${invite.slug}`, appFor(after))).text();
     expect(early).toContain('<section class="after" id="after" hidden>');
     const sly = await (
@@ -245,6 +245,26 @@ describe('the API', () => {
     const response = await get(`/api/invites/${invite.slug}`);
     expect(await response.json()).toMatchObject({ guest: null, reply: null });
     expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
+  it('treats someone else’s personal link on a replied device as a new guest', async () => {
+    const app = appFor();
+    // Ana replied from this device; then Sam's personal link is opened on it.
+    await send(app, JSON.stringify(reply));
+    const live = await (
+      await app.request(`/api/invites/${invite.slug}?g=invitedkey01`, {
+        headers: { 'x-guest-token': TOKEN },
+      })
+    ).json();
+    expect(live.guest.name).toBe('Sam Lee');
+    expect(live.guest.token).not.toBe(TOKEN);
+    expect(live.guest.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(live.reply).toBeNull();
+    // Ana's reply is untouched under her own token.
+    const anas = await (
+      await app.request(`/api/invites/${invite.slug}`, { headers: { 'x-guest-token': TOKEN } })
+    ).json();
+    expect(anas.reply).toMatchObject({ name: 'Ana' });
   });
 
   it('names an invited guest from their personal link, and ties their reply to it', async () => {

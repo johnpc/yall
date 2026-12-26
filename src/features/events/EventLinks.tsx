@@ -26,6 +26,7 @@ export function EventLinks({ title, events }: { title: string; events: HostEvent
             banner={bannerUrl(event.bannerKey)}
             title={event.title}
             when={eventWhen(event)}
+            muted={event.canceled}
           >
             <p className="event-replies">{replyLine(event)}</p>
           </InviteCard>

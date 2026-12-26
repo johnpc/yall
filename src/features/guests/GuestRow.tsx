@@ -1,5 +1,5 @@
 import { IonButton, IonIcon } from '@ionic/react';
-import { chatbubbleOutline, closeOutline } from 'ionicons/icons';
+import { chatbubbleOutline, checkmarkCircle, closeOutline, ellipseOutline } from 'ionicons/icons';
 import { rosterStatus, type RosterStatus } from '../../../shared/roster';
 import type { HostEvent } from '../events/eventsApi';
 import type { HostGuest } from './guestsApi';
@@ -48,11 +48,12 @@ export function GuestRow({
         {open && (
           <button
             type="button"
-            className="texted"
+            className={guest.textedAt ? 'texted is-texted' : 'texted'}
             aria-pressed={Boolean(guest.textedAt)}
             onClick={() => setTexted(!guest.textedAt)}
           >
-            {guest.textedAt ? `Texted ${day(guest.textedAt)}` : 'Not texted yet'}
+            <IonIcon icon={guest.textedAt ? checkmarkCircle : ellipseOutline} aria-hidden="true" />
+            {guest.textedAt ? `Texted ${day(guest.textedAt)}` : 'Mark texted'}
           </button>
         )}
       </div>

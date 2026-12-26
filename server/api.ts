@@ -1,6 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { parseRsvp, type Invite } from '../shared/invite';
+import { sameName } from '../shared/headcount';
+import { parseRsvp, type Invite, type Rsvp } from '../shared/invite';
 import type { Json } from '../shared/json';
 import { describePhase, eventPhase, isOpen } from '../shared/phase';
 import { themeFor } from '../shared/themes';
@@ -26,18 +28,32 @@ function phaseOf(invite: Invite, now: Date) {
   return { state, open: isOpen(state), label: describePhase(invite, now) };
 }
 
+type Guest = ReturnType<typeof readGuest>;
+
+/**
+ * Who is asking, and which reply is theirs. Someone else's personal link on a device that already
+ * replied means a new guest, not a change of name: they get a token of their own, and the first
+ * guest's reply stays theirs. Otherwise the personal link names them, else what they replied as.
+ */
+function whoIsAsking(guest: Guest, reply: Rsvp | null, invited: string | null) {
+  const remembered = guest?.name || reply?.name || '';
+  if (remembered && invited && !sameName(remembered, invited))
+    return { known: { token: randomBytes(32).toString('hex'), name: invited }, reply: null };
+  const known = guest && { ...guest, name: guest.name || (reply?.name ?? invited ?? '') };
+  return { known, reply };
+}
+
 /** The invite as it is now, this guest's reply to it, and who we remember them as. */
 async function answerLive(c: Context, store: InviteStore, slug: string, now: () => Date) {
   const guest = readGuest(c);
   const key = guestKey(c);
-  const [invite, reply, invited] = await Promise.all([
+  const [invite, found, invited] = await Promise.all([
     store.find(slug),
     guest ? store.findReply(slug, guest.token) : null,
     key ? store.invited(slug, key) : null,
   ]);
   if (!invite) return c.json({ error: 'invite_not_found' }, 404);
-  // The host's personal link names them; otherwise what they replied as, here or elsewhere.
-  const known = guest && { ...guest, name: guest.name || (reply?.name ?? invited ?? '') };
+  const { known, reply } = whoIsAsking(guest, found, invited);
   if (known) rememberGuest(c, known);
   // The App Clip paints with the palette, so the colours live in one place.
   return c.json({

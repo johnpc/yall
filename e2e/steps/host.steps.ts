@@ -108,7 +108,10 @@ Then('the invite link is dead', async ({ page, world }) => {
 When(
   'they add {string} at {string} to the guest list',
   async ({ page }, name: string, phone: string) => {
-    const form = page.locator('.add-guest');
+    const form = shown(page).locator('.add-guest');
+    // Folded to a button once the list has someone on it.
+    const unfold = form.getByRole('button', { name: 'Add someone' });
+    if (await unfold.count()) await unfold.click();
     await form.getByLabel('Name', { exact: true }).first().fill(name);
     await form.getByLabel('Phone').first().fill(phone);
     await page.getByRole('button', { name: 'Add to the list' }).click();
@@ -253,11 +256,11 @@ When(
   },
 );
 Then(
-  'the invite shows {string} with a link to {string}',
-  async ({ page, world }, note: string, link: string) => {
+  'the invite shows {string} with a link {string} to {string}',
+  async ({ page, world }, note: string, label: string, href: string) => {
     await page.goto(`/e/${world.slug}`);
     await expect(page.getByText(note)).toBeVisible();
-    await expect(page.getByRole('link', { name: link })).toHaveAttribute('href', `https://${link}`);
+    await expect(page.getByRole('link', { name: label })).toHaveAttribute('href', href);
     await expect(page.getByText('Going', { exact: true })).toHaveCount(0);
   },
 );

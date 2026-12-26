@@ -83,7 +83,7 @@ Feature: Replying to an invite
     And the host leaves a note "Thanks for coming!" with photos at "https://photos.example/nye"
     And they come back later
     Then they see "Thanks for coming!"
-    And they see a link to "photos.example/nye"
+    And they see a link "Open photos.example" to "https://photos.example/nye"
     And they can't reply
 
   Scenario: The link is wrong

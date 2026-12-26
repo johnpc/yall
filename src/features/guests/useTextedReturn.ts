@@ -2,7 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useEffectEvent } from 'react';
 import { showToast } from '../../lib/toast';
-import { readReturn } from './batch';
+import { readReturn, rememberShortcutRan } from './batch';
 import { useFreshGuests, useMarkTexted } from './useGuests';
 
 const people = (count: number): string => (count === 1 ? '1 guest' : `${count} guests`);
@@ -21,10 +21,11 @@ export function useTextedReturn(): void {
     // The page may have just opened on last visit's copy of the list.
     if (ids.length) await freshGuests().catch(() => null);
     if (ids.length) mark.mutate({ eventId, ids, textedAt: new Date().toISOString() });
+    if (ids.length) rememberShortcutRan();
     showToast(
       ids.length
         ? `Texted ${people(ids.length)}`
-        : 'The texts stopped part-way. Check Messages, then tap “Not texted yet” for anyone who got theirs.',
+        : 'The texts stopped part-way. Check Messages, then tap “Mark texted” for anyone who got theirs.',
     );
   });
   useEffect(() => {

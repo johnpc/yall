@@ -2,6 +2,10 @@
   overflow: hidden;
   border-radius: 1.25rem;
 }
+.invite-card-muted {
+  opacity: 0.55;
+  filter: saturate(0.6);
+}
 .invite-card .theme-art,
 .invite-card-banner {
   height: 7.5rem;

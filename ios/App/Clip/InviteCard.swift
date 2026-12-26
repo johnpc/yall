@@ -55,7 +55,7 @@ struct InviteCard: View {
                     Text("After the party").font(.title3.bold())
                     if !note.isEmpty { Text(note) }
                     if let url = invite.afterURL {
-                        Link(url.host ?? url.absoluteString, destination: url)
+                        Link("Open \(url.host ?? url.absoluteString)", destination: url)
                             .buttonStyle(FilledButton(fill: colors.accent, text: colors.onAccent))
                     }
                 }

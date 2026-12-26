@@ -42,7 +42,10 @@ link to it.
 - **Headcount comes from `shared/headcount.ts`.** A reply speaks for `partySize` people and may
   name the others in `guests`. `people()` lists everyone once: a person's own reply outranks being
   listed by someone else (matched by normalised full name), so a friend who was brought along and
-  then answers for themselves is counted once, with their own answer. Server (`toInvite`), host
+  then answers for themselves is counted once, with their own answer. Two direct replies under one
+  name are one person who replied again (the Clip, then Safari; a change of mind): `latestByName`
+  keeps the last, and the host's list says how many times they replied. Replies are kept in time
+  order for that reason. Server (`toInvite`), host
   app (`groupReplies`) and the guest list all count through it; never sum `partySize`.
 - **After the party** (`Event.afterNote`, `Event.afterLink`, both optional): once the event is
   over, the invite shows the host's note and link where the reply bar was (`server/invitePage.ts`
@@ -59,7 +62,10 @@ link to it.
   the Clip send it as `x-guest-key`; the server fills the name in and stamps the reply's `guestId`.
   `shared/roster.ts` decides where each invited guest stands (link first, then name), who to nudge
   and who to remind. Texts open Messages through `sms:` links (`shared/sms.ts`): yall never sends a
-  message itself. On a computer the message is copied instead. "From contacts" is the system
+  message itself. On a computer the message is copied instead. The list's actions sit in one row
+  under its heading (Text N invites, Nudge N, Remind N); the add form folds to "Add someone" once
+  the list has people. "Mark texted" / "Texted <day>" is a toggle with a check icon, never a
+  dotted link. "From contacts" is the system
   picker in the iOS app (`ios/App/App/ContactPickerPlugin.swift`, `CNContactPickerViewController`,
   multi-select, no Contacts permission: the app sees only what the host taps) and the Contact
   Picker API in Chrome on Android; elsewhere the button is hidden (`src/features/guests/contacts.ts`).
@@ -77,7 +83,10 @@ link to it.
   refusal in `CLOSES_INVITE` means the page is out of date, so the sheet asks for a live refresh.
 - **Guests are remembered by cookie** (`server/guestIdentity.ts`): name and token, HttpOnly, renewed on
   each visit. The page also keeps the token in localStorage, but Safari erases that after a week away,
-  so never rely on it alone. Cookies are set only on `/api`: `/e/` pages are cached for everyone.
+  so never rely on it alone. Cookies are set only on `/api`: `/e/` pages are cached for everyone. The
+  page adopts whatever token the live answer carries: when a personal link names someone other than
+  the guest the device remembers, the server hands out a fresh token so the first guest's reply stays
+  theirs.
 - **Deleting an account happens on the server**, in one call: the `deleteAccount` mutation runs
   `amplify/functions/erase-account/`, which removes the host's grants (connected apps first, so none
   can add an event meanwhile), events, banners, replies and guest lists through the owner indexes,
@@ -86,9 +95,12 @@ link to it.
   `eraseHost`.
 - Server state is react-query. Writes go through `useListMutation`: applied on tap, rolled back on failure, never followed by a refetch.
 - Every screen that fetches uses `LoadState` for loading, error, empty and ready.
-- **Phone first, then wide.** Above 60rem `.page` widens, the event list goes two across, and the
-  event page lays out by `grid-template-areas` (invite and actions left, replies and guest list
-  right) with the same DOM as the phone, where replies come right after the card. The invite page
+- **Phone first, then wide.** Above 48rem (iPad portrait and up) `.page` widens, the event list
+  goes two across, and the event page lays out by `grid-template-areas` (invite, sharing and the
+  guest list left; who answered right) with the same DOM as the phone. On the phone an event with
+  replies reads card, replies, share, guest list; a fresh one leads with Send the invite. One
+  primary button per state: while invites still have to go out to the list, "Text N invites" is
+  it and the share button steps back to an outline. The invite page
   dims its ground and pales its ink under `prefers-color-scheme: dark` (`palette` in
   `server/inviteHead.ts`); the art keeps the theme's colours. Look at `scripts/screenshots.mjs`
   output at every size before calling layout work done.

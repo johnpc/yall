@@ -9,14 +9,19 @@ interface InviteCardProps {
   banner?: string;
   title: string;
   when: string;
+  /** Drawn quietly: a canceled event among the coming ones. */
+  muted?: boolean;
   children?: ReactNode;
 }
 
 /** An event in its own colours, as guests will see it. */
-export function InviteCard({ theme, banner, title, when, children }: InviteCardProps) {
+export function InviteCard({ theme, banner, title, when, muted, children }: InviteCardProps) {
   const { bg, ink } = themeFor(theme);
   return (
-    <article className="invite-card" style={{ background: bg, color: ink }}>
+    <article
+      className={muted ? 'invite-card invite-card-muted' : 'invite-card'}
+      style={{ background: bg, color: ink }}
+    >
       {banner ? (
         <img className="invite-card-banner" src={banner} alt="" />
       ) : (

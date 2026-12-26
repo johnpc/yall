@@ -1,5 +1,5 @@
 import { IonButton } from '@ionic/react';
-import { answeredThemselves } from '../../../shared/headcount';
+import { answeredThemselves, latestByName, repliesAs } from '../../../shared/headcount';
 import { eventPhase, isOpen } from '../../../shared/phase';
 import type { HostEvent, HostRsvp } from './eventsApi';
 import { groupReplies } from './summary';
@@ -23,8 +23,10 @@ const NO_REPLIES = {
 
 export function ReplyList({ event }: { event: HostEvent }) {
   const confirmRemove = useRemoveReply();
-  const groups = groupReplies(event.rsvps);
+  const groups = groupReplies(latestByName(event.rsvps));
   const open = isOpen(eventPhase(event, new Date()));
+  if (!event.rsvps.length)
+    return <p className="muted replies">{open ? NO_REPLIES.open : NO_REPLIES.closed}</p>;
   return (
     <section className="replies">
       <dl className="reply-totals">
@@ -35,7 +37,6 @@ export function ReplyList({ event }: { event: HostEvent }) {
           </div>
         ))}
       </dl>
-      {!event.rsvps.length && <p className="muted">{open ? NO_REPLIES.open : NO_REPLIES.closed}</p>}
       {groups.map(
         (group) =>
           group.rsvps.length > 0 && (
@@ -48,6 +49,12 @@ export function ReplyList({ event }: { event: HostEvent }) {
                       <strong>{rsvp.name}</strong>
                       <span className="muted">{companions(rsvp, event.rsvps)}</span>
                       {rsvp.note && <p>{rsvp.note}</p>}
+                      {repliesAs(event.rsvps, rsvp.name) > 1 && (
+                        <p className="muted reply-again">
+                          Replied {repliesAs(event.rsvps, rsvp.name)} times, likely from another
+                          device. This is the latest.
+                        </p>
+                      )}
                     </div>
                     <IonButton
                       fill="clear"

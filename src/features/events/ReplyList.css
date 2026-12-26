@@ -28,3 +28,9 @@
 .replies li p {
   margin: 0.125rem 0 0;
 }
+.reply-again {
+  font-size: 0.875rem;
+}
+p.replies {
+  margin: 0;
+}
