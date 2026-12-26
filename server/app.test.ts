@@ -42,6 +42,8 @@ describe('the invite page', () => {
     const canceled = await (await get(`/e/${invite.slug}`, appFor({ canceled: true }))).text();
     expect(canceled).toContain('This event is canceled');
     expect(canceled).not.toContain('data-status="going"');
+    expect(canceled).not.toContain('Get directions');
+    expect(canceled).toContain('Our place');
     const over = await (
       await get(`/e/${invite.slug}`, appFor({}, { now: () => new Date('2027-02-01T00:00:00Z') }))
     ).text();

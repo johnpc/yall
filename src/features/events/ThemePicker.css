@@ -43,6 +43,7 @@
   border-radius: 50%;
   background: var(--ion-color-primary);
   color: var(--ion-color-primary-contrast);
+  box-shadow: 0 0 0 2px var(--ion-background-color);
   font-size: 0.875rem;
   font-weight: 700;
 }

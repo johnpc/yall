@@ -145,10 +145,26 @@ async function shoot(browser, base, size, options, events) {
   mkdirSync(dir, { recursive: true });
   const open = () =>
     browser.newContext({ ...options, baseURL: base, timezoneId: 'America/Detroit' });
+  // Ionic scrolls inside <ion-content>, which a full-page capture can't see into: size the
+  // viewport to the content first, then put it back.
   const shotOf =
     (page) =>
-    (name, fullPage = true) =>
-      page.screenshot({ path: `${dir}/${name}.png`, fullPage });
+    async (name, fullPage = true) => {
+      const viewport = page.viewportSize();
+      const height = fullPage
+        ? await page.evaluate(async () => {
+            const content = document.querySelector('.ion-page:not(.ion-page-hidden) ion-content');
+            if (!content) return 0;
+            const header =
+              document.querySelector('ion-header')?.getBoundingClientRect().height ?? 0;
+            return Math.ceil((await content.getScrollElement()).scrollHeight + header);
+          })
+        : 0;
+      const grow = height > viewport.height;
+      if (grow) await page.setViewportSize({ ...viewport, height });
+      await page.screenshot({ path: `${dir}/${name}.png`, fullPage });
+      if (grow) await page.setViewportSize(viewport);
+    };
 
   // Signed out, in a context of its own: the session cache would otherwise outlive the sign-in.
   const visitor = await open();

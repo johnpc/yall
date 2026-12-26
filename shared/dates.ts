@@ -21,13 +21,18 @@ export const shortDateTime = ({ startsAt, timeZone }: When): string =>
     minute: '2-digit',
   });
 
-/** "7:00 PM to 10:00 PM EST", naming the end day when it differs. */
+/** "7:00 PM to 10:00 PM EST"; "to Sun 1:00 AM" past midnight; "to Jan 18, 12:00 PM" for a longer span. */
 export function timeRange({ startsAt, endsAt, timeZone }: When): string {
   const clock = { hour: 'numeric', minute: '2-digit' } as const;
   const day = { month: 'short', day: 'numeric' } as const;
   const sameDay = format(startsAt, timeZone, day) === format(endsAt, timeZone, day);
   const lateNight = Date.parse(endsAt) - Date.parse(startsAt) < 12 * 3_600_000;
-  const end = format(endsAt, timeZone, sameDay || lateNight ? clock : { ...day, ...clock });
+  const endStyle = sameDay
+    ? clock
+    : lateNight
+      ? { weekday: 'short' as const, ...clock }
+      : { ...day, ...clock };
+  const end = format(endsAt, timeZone, endStyle);
   const zone = format(startsAt, timeZone, { hour: 'numeric', timeZoneName: 'short' })
     .split(' ')
     .at(-1);
