@@ -31,6 +31,9 @@ jobs:
       # The host app signs in to Cognito and reads AppSync, so the native build
       # carries the deployed backend's config, never the fake one.
       amplify-outputs-path: amplify_outputs.json
+      # Only what ends up in the native app: the host bundle, the shells, the backend
+      # config. Server, invite page and docs changes don't need a new build.
+      change-paths: ^(src/|shared/|public/|ios/|amplify/|index\.html|package(-lock)?\.json|capacitor\.config\.ts|vite\.config\.ts|\.github/workflows/ios-deploy\.yml)
       external-beta: true
       bump: patch
       timeout-minutes: 90
