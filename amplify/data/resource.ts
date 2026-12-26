@@ -15,6 +15,8 @@ const schema = a.schema({
       description: a.string().required(),
       locationName: a.string().required(),
       address: a.string().required(),
+      /** A video call or similar to join, when the host gave one. */
+      callLink: a.string(),
       startsAt: a.datetime().required(),
       endsAt: a.datetime().required(),
       timeZone: a.string().required(),
@@ -38,6 +40,8 @@ const schema = a.schema({
       status: a.string().required(),
       partySize: a.integer().required(),
       note: a.string().required(),
+      /** Names of the people the guest brings, when given. */
+      guests: a.string().array(),
     })
     .identifier(['eventId', 'id'])
     .secondaryIndexes((index) => [index('owner').queryField('rsvpsByOwner')])

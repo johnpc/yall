@@ -29,7 +29,20 @@ describe('parseRsvp', () => {
   const good = { name: ' Ana ', status: 'going', partySize: 2, note: ' hi ' };
 
   it('trims a valid reply', () => {
-    expect(parseRsvp(good)).toEqual({ name: 'Ana', status: 'going', partySize: 2, note: 'hi' });
+    expect(parseRsvp(good)).toEqual({
+      name: 'Ana',
+      status: 'going',
+      partySize: 2,
+      note: 'hi',
+      guests: [],
+    });
+  });
+
+  it('keeps the names of the people a guest brings', () => {
+    expect(parseRsvp({ ...good, partySize: 3, guests: [' Sam Lee ', 'Cy'] })?.guests).toEqual([
+      'Sam Lee',
+      'Cy',
+    ]);
   });
 
   it.each([
@@ -37,6 +50,8 @@ describe('parseRsvp', () => {
     ['a long name', { ...good, name: 'x'.repeat(61) }],
     ['a long note', { ...good, note: 'x'.repeat(281) }],
     ['an unknown status', { ...good, status: 'perhaps' }],
+    ['more names than people', { ...good, partySize: 2, guests: ['Sam', 'Cy'] }],
+    ['a blank companion', { ...good, partySize: 2, guests: ['  '] }],
     ['no guests', { ...good, partySize: 0 }],
     ['a crowd', { ...good, partySize: 21 }],
     ['part of a person', { ...good, partySize: 1.5 }],

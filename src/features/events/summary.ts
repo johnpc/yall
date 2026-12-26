@@ -1,11 +1,9 @@
 import { shortDateTime } from '../../../shared/dates';
+import { headcount } from '../../../shared/headcount';
 import type { RsvpStatus } from '../../../shared/invite';
 import { timing, type EventPhase, type Timing } from '../../../shared/phase';
 import type { EventDetails } from './eventsApi';
 import type { HostEvent, HostRsvp } from './eventsApi';
-
-const people = (rsvps: HostRsvp[]): number =>
-  rsvps.reduce((total, rsvp) => total + rsvp.partySize, 0);
 
 export interface ReplyGroup {
   status: RsvpStatus;
@@ -19,7 +17,7 @@ const LABELS: Record<RsvpStatus, string> = { going: 'Going', maybe: 'Maybe', no:
 export function groupReplies(rsvps: HostRsvp[]): ReplyGroup[] {
   return (['going', 'maybe', 'no'] as const).map((status) => {
     const matching = rsvps.filter((rsvp) => rsvp.status === status);
-    return { status, label: LABELS[status], rsvps: matching, people: people(matching) };
+    return { status, label: LABELS[status], rsvps: matching, people: headcount(rsvps, status) };
   });
 }
 

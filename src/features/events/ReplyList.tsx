@@ -1,9 +1,19 @@
 import { IonButton } from '@ionic/react';
+import { answeredThemselves } from '../../../shared/headcount';
 import { eventPhase, isOpen } from '../../../shared/phase';
-import type { HostEvent } from './eventsApi';
+import type { HostEvent, HostRsvp } from './eventsApi';
 import { groupReplies } from './summary';
 import { useRemoveReply } from './useRemoveReply';
 import './ReplyList.css';
+
+/** " with Sam Lee (replied too) and 1 more": who a guest brings, and who has since spoken for themselves. */
+function companions(rsvp: HostRsvp, all: HostRsvp[]): string {
+  const replied = answeredThemselves(rsvp, all);
+  const named = rsvp.guests.map((g) => (replied.includes(g) ? `${g} (replied too)` : g));
+  const unnamed = rsvp.partySize - 1 - rsvp.guests.length;
+  const parts = [...named, unnamed > 0 ? `${unnamed} more` : ''].filter(Boolean);
+  return parts.length ? ` with ${new Intl.ListFormat('en').format(parts)}` : '';
+}
 
 /** Nothing yet, and whether more can still come. */
 const NO_REPLIES = {
@@ -36,9 +46,7 @@ export function ReplyList({ event }: { event: HostEvent }) {
                   <li key={rsvp.id}>
                     <div>
                       <strong>{rsvp.name}</strong>
-                      {rsvp.partySize > 1 && (
-                        <span className="muted"> and {rsvp.partySize - 1} more</span>
-                      )}
+                      <span className="muted">{companions(rsvp, event.rsvps)}</span>
                       {rsvp.note && <p>{rsvp.note}</p>}
                     </div>
                     <IonButton

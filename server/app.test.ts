@@ -51,6 +51,35 @@ describe('the invite page', () => {
     expect(over).not.toContain('data-status="going"');
   });
 
+  it('makes web addresses in the details tappable, and offers the call beside the place', async () => {
+    const page = await (
+      await get(
+        `/e/${invite.slug}`,
+        appFor({
+          description: 'Dial in at https://meet.jpc.io/party.',
+          callLink: 'https://meet.jpc.io/party',
+        }),
+      )
+    ).text();
+    expect(page).toContain(
+      'Dial in at <a href="https://meet.jpc.io/party" target="_blank" rel="noopener">meet.jpc.io/party</a>.',
+    );
+    expect(page).toContain('Join at meet.jpc.io/party');
+    expect(page).toContain('Get directions');
+  });
+
+  it('offers only the call when the event is online', async () => {
+    const page = await (
+      await get(
+        `/e/${invite.slug}`,
+        appFor({ locationName: '', address: '', callLink: 'https://meet.jpc.io/party' }),
+      )
+    ).text();
+    expect(page).toContain('<dt>Where</dt>');
+    expect(page).toContain('Join at meet.jpc.io/party');
+    expect(page).not.toContain('Get directions');
+  });
+
   it('leaves out what the host didn’t fill in', async () => {
     const page = await (
       await get(`/e/${invite.slug}`, appFor({ locationName: '', address: '', description: '' }))

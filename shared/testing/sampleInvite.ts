@@ -8,6 +8,7 @@ export const sampleInvite = (change: Partial<Invite> = {}): Invite => ({
   description: 'Bring a chair.',
   locationName: 'Our place',
   address: '418 Fountain St, Ann Arbor',
+  callLink: '',
   startsAt: '2027-01-17T00:00:00Z',
   endsAt: '2027-01-17T03:00:00Z',
   timeZone: 'America/Detroit',

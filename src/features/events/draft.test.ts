@@ -38,6 +38,8 @@ it.each([
   [{ hostName: '' }, 'Add who’s hosting.'],
   [{ starts: '' }, 'Pick a start and end time.'],
   [{ ends: draft.starts }, 'The end needs to be after the start.'],
+  [{ callLink: 'meet.jpc.io/party' }, 'The call link needs to start with https://'],
+  [{ callLink: ' https://meet.jpc.io/party ' }, ''],
 ])('checks the draft: %o', (change, problem) => {
   expect(draftProblem({ ...draft, ...change })).toBe(problem);
 });

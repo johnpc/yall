@@ -1,3 +1,4 @@
+import { people } from '../shared/headcount';
 import type { Invite, Rsvp } from '../shared/invite';
 
 /** Rows as AppSync stores them. Hosts' rows come through its schema; replies through `parseRsvp`. */
@@ -15,6 +16,8 @@ export interface EventItem extends Stored {
   description: string;
   locationName: string;
   address: string;
+  /** Events made before the field existed have none. */
+  callLink?: string;
   startsAt: string;
   endsAt: string;
   timeZone: string;
@@ -23,17 +26,17 @@ export interface EventItem extends Stored {
   canceled: boolean;
 }
 
-export interface RsvpItem extends Stored, Rsvp {
+export interface RsvpItem extends Stored, Omit<Rsvp, 'guests'> {
   eventId: string;
+  guests?: string[];
 }
 
 const MAX_NAMES = 50;
 
 /** The invite as guests see it: no owner, no notes, and names only when the host shares the list. */
 export function toInvite(event: EventItem, rsvps: RsvpItem[]): Invite {
-  const going = rsvps
-    .filter((rsvp) => rsvp.status === 'going')
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const replies = [...rsvps].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(toRsvp);
+  const going = people(replies).filter((person) => person.status === 'going');
   return {
     slug: event.id,
     title: event.title,
@@ -41,6 +44,7 @@ export function toInvite(event: EventItem, rsvps: RsvpItem[]): Invite {
     description: event.description,
     locationName: event.locationName,
     address: event.address,
+    callLink: event.callLink ?? '',
     startsAt: event.startsAt,
     endsAt: event.endsAt,
     timeZone: event.timeZone,
@@ -48,14 +52,18 @@ export function toInvite(event: EventItem, rsvps: RsvpItem[]): Invite {
     canceled: event.canceled,
     version: Date.parse(event.updatedAt),
     showGuestList: event.showGuestList,
-    goingCount: going.reduce((total, rsvp) => total + rsvp.partySize, 0),
-    guests: event.showGuestList ? going.slice(0, MAX_NAMES).map((rsvp) => rsvp.name) : [],
+    goingCount: going.length,
+    guests: event.showGuestList
+      ? going.flatMap((person) => (person.name ? [person.name] : [])).slice(0, MAX_NAMES)
+      : [],
   };
 }
 
-export const toRsvp = ({ name, status, partySize, note }: RsvpItem): Rsvp => ({
+/** Rows written before guests could name who they bring have no `guests`. */
+export const toRsvp = ({ name, status, partySize, note, guests }: RsvpItem): Rsvp => ({
   name,
   status,
   partySize,
   note,
+  guests: guests ?? [],
 });

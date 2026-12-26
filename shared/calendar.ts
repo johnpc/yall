@@ -50,7 +50,7 @@ export function toIcs(invite: Invite, url: string): string {
     `DTEND:${stamp(invite.endsAt)}`,
     `SUMMARY:${escapeText(invite.title)}`,
     `LOCATION:${escapeText(place(invite))}`,
-    `DESCRIPTION:${escapeText([invite.description, url].filter(Boolean).join('\n\n'))}`,
+    `DESCRIPTION:${escapeText([invite.description, invite.callLink, url].filter(Boolean).join('\n\n'))}`,
     `URL:${url}`,
     `STATUS:${invite.canceled ? 'CANCELLED' : 'CONFIRMED'}`,
     ...alarm('-P1D', invite.title),
@@ -66,7 +66,7 @@ export function googleCalendarUrl(invite: Invite, url: string): string {
     action: 'TEMPLATE',
     text: invite.title,
     dates: `${stamp(invite.startsAt)}/${stamp(invite.endsAt)}`,
-    details: [invite.description, url].filter(Boolean).join('\n\n'),
+    details: [invite.description, invite.callLink, url].filter(Boolean).join('\n\n'),
     location: place(invite),
   });
   return `https://calendar.google.com/calendar/render?${query}`;

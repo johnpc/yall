@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
 import { CODE } from '../fake/authApi';
 import { newEmail, PASSWORD } from '../support/backend';
@@ -18,26 +18,45 @@ Given('a new host signs up as {string}', async ({ page, world }, name: string) =
   await expect(page.getByText('Who’s coming over?')).toBeVisible();
 });
 
+async function createEvent(
+  page: Page,
+  world: { slug: string },
+  title: string,
+  place: string,
+  look: string,
+  callLink = '',
+) {
+  await page.getByText('Create an event').click();
+  await page.getByLabel('Event name').fill(title);
+  await page.getByLabel('Place (optional)').fill(place);
+  if (callLink) await page.getByLabel('Video call link (optional)').fill(callLink);
+  await page.getByText(look, { exact: true }).click();
+  await page.locator('form').getByText('Create event').click();
+  const link = page.locator('ion-button', { hasText: 'See it as a guest' });
+  await expect(link).toBeVisible();
+  world.slug = (await link.getAttribute('href'))?.split('/e/')[1] ?? '';
+}
+
 When(
   'they create {string} at {string} with the {string} look',
-  async ({ page, world }, title: string, place: string, look: string) => {
-    await page.getByText('Create an event').click();
-    await page.getByLabel('Event name').fill(title);
-    await page.getByLabel('Place (optional)').fill(place);
-    await page.getByText(look, { exact: true }).click();
-    await page.locator('form').getByText('Create event').click();
-    const link = page.locator('ion-button', { hasText: 'See it as a guest' });
-    await expect(link).toBeVisible();
-    world.slug = (await link.getAttribute('href'))?.split('/e/')[1] ?? '';
-  },
+  async ({ page, world }, title: string, place: string, look: string) =>
+    createEvent(page, world, title, place, look),
 );
+When(
+  'they create {string} at {string} with the {string} look and the call link {string}',
+  async ({ page, world }, title: string, place: string, look: string, callLink: string) =>
+    createEvent(page, world, title, place, look, callLink),
+);
+Then('the invite offers {string}', async ({ page }, text: string) => {
+  await expect(page.getByRole('link', { name: text })).toBeVisible();
+});
 
 When(
   'a guest named {string} replies {string} with a party of {int}',
   async ({ page, world }, name: string, status: string, partySize: number) => {
     const response = await page.request.post(`/api/invites/${world.slug}/rsvp`, {
       headers: { 'x-guest-token': 'e2e-guest-'.padEnd(64, '0') },
-      data: { name, status, partySize, note: '' },
+      data: { name, status, partySize, note: '', guests: [] },
     });
     expect(response.ok()).toBe(true);
   },

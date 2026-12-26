@@ -62,11 +62,22 @@ export function EventForm({ event: original }: { event?: HostEvent }) {
         maxlength={200}
         autocomplete="street-address"
       />
+      <Field
+        label="Video call link (optional)"
+        type="url"
+        inputmode="url"
+        value={draft.callLink}
+        onChange={change('callLink')}
+        maxlength={500}
+        placeholder="https://"
+        helperText="Guests get a Join button, and it goes in the calendar invite"
+      />
       <IonTextarea
         className="field"
         fill="solid"
         label="Details (optional)"
         labelPlacement="stacked"
+        helperText="Web addresses become links"
         autoGrow
         maxlength={1000}
         value={draft.description}

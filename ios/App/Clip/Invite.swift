@@ -25,8 +25,29 @@ enum ReplyStatus: String, Codable, CaseIterable, Identifiable {
 struct Reply: Codable, Equatable {
     var name = ""
     var status = ReplyStatus.going
+    /// Everyone this reply speaks for, the guest included.
     var partySize = 1
     var note = ""
+    /// Names of the others, when given: at most `partySize - 1`.
+    var guests: [String] = []
+
+    enum CodingKeys: CodingKey { case name, status, partySize, note, guests }
+
+    init() {}
+
+    init(name: String, status: ReplyStatus, partySize: Int, note: String, guests: [String]) {
+        self.name = name; self.status = status; self.partySize = partySize; self.note = note; self.guests = guests
+    }
+
+    /// Replies saved before guests could name who they bring have no `guests`.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        status = try c.decode(ReplyStatus.self, forKey: .status)
+        partySize = try c.decode(Int.self, forKey: .partySize)
+        note = try c.decode(String.self, forKey: .note)
+        guests = try c.decodeIfPresent([String].self, forKey: .guests) ?? []
+    }
 }
 
 struct Invite: Decodable {
@@ -36,6 +57,7 @@ struct Invite: Decodable {
     let description: String
     let locationName: String
     let address: String
+    let callLink: String
     let startsAt: Date
     let endsAt: Date
     let timeZone: String
@@ -52,6 +74,24 @@ struct Invite: Decodable {
         var style = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day().hour().minute().timeZone()
         style.timeZone = TimeZone(identifier: timeZone) ?? .current
         return startsAt.formatted(style)
+    }
+
+    /// The video call to join, when the host gave one.
+    var callURL: URL? { callLink.isEmpty ? nil : URL(string: callLink) }
+
+    /// The details with their web addresses tappable.
+    var linkedDescription: AttributedString {
+        var text = AttributedString(description)
+        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return text }
+        let whole = NSRange(description.startIndex..., in: description)
+        for match in detector.matches(in: description, range: whole) {
+            guard let url = match.url, url.scheme?.hasPrefix("http") == true,
+                  let range = Range(match.range, in: description),
+                  let attributed = Range(range, in: text) else { continue }
+            text[attributed].link = url
+            text[attributed].underlineStyle = .single
+        }
+        return text
     }
 }
 

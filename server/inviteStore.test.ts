@@ -5,7 +5,13 @@ import type { Rsvp } from '../shared/invite';
 import { createInviteStore } from './inviteStore';
 import type { EventItem } from './items';
 
-const rsvp: Rsvp = { name: 'Ana Ruiz', status: 'going', partySize: 2, note: 'Bringing salad' };
+const rsvp: Rsvp = {
+  name: 'Ana Ruiz',
+  status: 'going',
+  partySize: 2,
+  note: 'Bringing salad',
+  guests: [],
+};
 const event: EventItem = {
   id: 'abc',
   owner: 'sub::june',

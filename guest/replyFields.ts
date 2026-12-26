@@ -1,4 +1,5 @@
 import type { Rsvp, RsvpStatus } from '../shared/invite';
+import { readCompanions, showCompanions } from './companions';
 
 const STATES: Record<RsvpStatus, string> = {
   going: 'You’re going. See you there!',
@@ -25,13 +26,15 @@ export function showReply(reply: Rsvp): void {
   find<HTMLElement>('#save-date').hidden = reply.status === 'no';
   find<HTMLInputElement>('[name=name]').value = reply.name;
   find<HTMLSelectElement>('[name=partySize]').value = String(reply.partySize);
+  showCompanions(reply.guests);
   find<HTMLTextAreaElement>('[name=note]').value = reply.note;
 }
 
-/** What the guest typed. Someone who can't come counts as one. */
+/** What the guest typed. Someone who can't come counts as one, and brings no one. */
 export function readReply(form: HTMLFormElement, status: RsvpStatus): Rsvp {
   const data = new FormData(form);
   const text = (key: string) => String(data.get(key) ?? '').trim();
   const partySize = status === 'no' ? 1 : Number(text('partySize'));
-  return { name: text('name'), status, partySize, note: text('note') };
+  const guests = status === 'no' ? [] : readCompanions().slice(0, partySize - 1);
+  return { name: text('name'), status, partySize, note: text('note'), guests };
 }

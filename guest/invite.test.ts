@@ -8,7 +8,13 @@ import { guestToken } from './replies';
 
 const NOW = new Date('2027-01-11T12:00:00Z');
 vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-const saved: Rsvp = { name: 'Rae', status: 'maybe', partySize: 3, note: 'Late' };
+const saved: Rsvp = {
+  name: 'Rae',
+  status: 'maybe',
+  partySize: 3,
+  note: 'Late',
+  guests: ['Sam Lee'],
+};
 const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
 const text = (selector: string) => document.querySelector(selector)?.textContent;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
@@ -57,6 +63,28 @@ describe('the invite script', () => {
     expect(text('#reply-state')).toContain('You’re a maybe');
     expect(document.querySelector('[data-status=maybe]')).toHaveAttribute('aria-pressed', 'true');
     expect(document.querySelector<HTMLInputElement>('[name=name]')?.value).toBe('Rae');
+    expect(
+      [...document.querySelectorAll<HTMLInputElement>('[name=guest]')].map((i) => i.value),
+    ).toEqual(['Sam Lee', '']);
+  });
+
+  it('asks who’s coming along once the party grows, and sends their names', async () => {
+    const fetch = await openPage([json({ invite: sampleInvite(), reply: null }), json({})]);
+    choose('going');
+    expect(document.querySelector('#companions')).toHaveAttribute('hidden');
+    const size = document.querySelector<HTMLSelectElement>('[name=partySize]');
+    if (size) size.value = '3';
+    size?.dispatchEvent(new Event('change'));
+    const fields = document.querySelectorAll<HTMLInputElement>('[name=guest]');
+    expect(fields).toHaveLength(2);
+    expect(document.querySelector('#companions')).not.toHaveAttribute('hidden');
+    const [first] = fields;
+    if (first) first.value = ' Sam Lee ';
+    await sendForm('Ana');
+    expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({
+      partySize: 3,
+      guests: ['Sam Lee'],
+    });
   });
 
   it('keeps the guest list hidden when the host turned it off', async () => {
@@ -74,6 +102,7 @@ describe('the invite script', () => {
       status: 'going',
       partySize: 1,
       note: '',
+      guests: [],
     });
     expect(document.querySelector('dialog')?.open).toBe(false);
     expect(text('#reply-state')).toContain('You’re going');
@@ -120,6 +149,29 @@ describe('the invite script', () => {
     expect(text('#reply-error')).toBe('This event has already ended.');
     expect(text('#badge')).toBe('This event is canceled');
     expect(document.querySelector('#bar')).toHaveAttribute('hidden');
+  });
+
+  it('fills the companions from the address book where the browser offers one', async () => {
+    const select = vi.fn(async () => [{ name: ['Sam Lee'] }, { name: ['Cy Park'] }, { name: [] }]);
+    Object.assign(navigator, { contacts: { select } });
+    try {
+      await openPage([json({ invite: sampleInvite(), reply: null })]);
+      choose('going');
+      const button = document.querySelector<HTMLButtonElement>('#pick-contacts');
+      expect(button).not.toHaveAttribute('hidden');
+      button?.click();
+      await settle();
+      expect(select).toHaveBeenCalledWith(['name'], { multiple: true });
+      expect(document.querySelector<HTMLSelectElement>('[name=partySize]')?.value).toBe('3');
+      expect(
+        [...document.querySelectorAll<HTMLInputElement>('[name=guest]')].map((i) => i.value),
+      ).toEqual(['Sam Lee', 'Cy Park']);
+      button?.click();
+      await settle();
+      expect(document.querySelectorAll('[name=guest]')).toHaveLength(2);
+    } finally {
+      Object.assign(navigator, { contacts: undefined });
+    }
   });
 
   it('still works as a plain page when the live data can’t load', async () => {

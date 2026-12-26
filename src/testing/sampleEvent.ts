@@ -7,6 +7,7 @@ export const sampleRsvp = (change: Partial<HostRsvp> = {}): HostRsvp => ({
   status: 'going',
   partySize: 2,
   note: 'Bringing salad',
+  guests: [],
   createdAt: '2026-12-20T00:00:00Z',
   ...change,
 });
@@ -19,6 +20,7 @@ export const sampleEvent = (change: Partial<HostEvent> = {}): HostEvent => ({
   description: '',
   locationName: 'Our place',
   address: '',
+  callLink: '',
   startsAt: '2027-01-17T00:00:00.000Z',
   endsAt: '2027-01-17T03:00:00.000Z',
   timeZone: 'America/Detroit',

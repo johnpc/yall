@@ -37,6 +37,26 @@ When(
     await button(page, 'Send reply').click();
   },
 );
+When(
+  'they reply {string} as {string} bringing {string}',
+  async ({ page }, answer: string, name: string, friend: string) => {
+    await button(page, answer).click();
+    await page.getByLabel('Your name').fill(name);
+    await page.getByLabel('How many of you?').selectOption('2');
+    await page.getByPlaceholder('Guest 2’s name').fill(friend);
+    await button(page, 'Send reply').click();
+  },
+);
+When(
+  '{string} replies {string} on their own',
+  async ({ page, world }, name: string, status: string) => {
+    const response = await page.request.post(`/api/invites/${world.slug}/rsvp`, {
+      headers: { 'x-guest-token': `friend-${name}`.replace(/\W/g, '').padEnd(64, '0') },
+      data: { name, status, partySize: 1, note: '', guests: [] },
+    });
+    expect(response.ok()).toBe(true);
+  },
+);
 When('they change their reply to {string}', async ({ page }, answer: string) => {
   await button(page, answer).click();
   await button(page, 'Send reply').click();

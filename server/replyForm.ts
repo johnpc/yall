@@ -18,12 +18,19 @@ export const replySheet = html`<dialog id="sheet" aria-labelledby="sheet-title">
   <form id="reply-form">
     <h2 id="sheet-title">You’re going</h2>
     <label>Your name <input name="name" autocomplete="name" maxlength="60" required /></label>
-    <label id="party">
-      How many of you?
-      <select name="partySize">
-        ${sizes.map((size) => html`<option value="${size}">${size === 1 ? 'Just me' : size}</option>`)}
-      </select>
-    </label>
+    <div id="party">
+      <label>
+        How many of you?
+        <select name="partySize">
+          ${sizes.map((size) => html`<option value="${size}">${size === 1 ? 'Just me' : size}</option>`)}
+        </select>
+      </label>
+      <fieldset id="companions" hidden>
+        <legend>Who’s coming with you? <small>(optional)</small></legend>
+        <div id="companion-names"></div>
+        <button class="quiet small" type="button" id="pick-contacts" hidden>Pick from contacts</button>
+      </fieldset>
+    </div>
     <label>
       Note to the host (optional)
       <textarea name="note" rows="2" maxlength="280"></textarea>

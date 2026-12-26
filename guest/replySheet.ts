@@ -1,4 +1,5 @@
 import { isRsvpStatus, type RsvpStatus } from '../shared/invite';
+import { setUpCompanions } from './companions';
 import { celebrate } from './confetti';
 import { CLOSES_INVITE, MESSAGES, sendReply } from './replies';
 import { choices, find, readReply, showReply } from './replyFields';
@@ -52,6 +53,7 @@ export function setUpReplies(slug: string, token: string, onChange: () => void):
     onChange();
   };
 
+  setUpCompanions();
   for (const choice of choices()) choice.addEventListener('click', () => open(choice));
   find('#close-sheet').addEventListener('click', () => sheet.close());
   form.addEventListener('submit', (event) => {

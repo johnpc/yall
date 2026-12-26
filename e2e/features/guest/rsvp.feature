@@ -20,6 +20,14 @@ Feature: Replying to an invite
     Then the invite says "You can’t go. Change it any time."
     And the guest list is empty
 
+  Scenario: A friend they're bringing replies too
+    When a guest opens the invite
+    And they reply "Going" as "Rae Kim" bringing "Sam Lee"
+    Then the guest list shows "2 going" with "Rae and Sam"
+    When "Sam Lee" replies "no" on their own
+    And they come back later
+    Then the guest list shows "1 going" with "Rae"
+
   Scenario: A guest saves the date with reminders
     When a guest opens the invite
     Then the calendar file has "SUMMARY:Porch hang" and reminders "-P1D" and "-PT2H"

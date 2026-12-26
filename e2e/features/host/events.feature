@@ -7,6 +7,12 @@ Feature: Hosting an event
     Then the event page shows "Dumpling night" and "No replies yet"
     And the invite link opens "Dumpling night" hosted by "June Park"
 
+  Scenario: An event people can join from afar
+    Given a new host signs up as "June Park"
+    When they create "Trivia night" at "Our living room" with the "Campfire" look and the call link "https://meet.jpc.io/trivia"
+    Then the invite link opens "Trivia night" hosted by "June Park"
+    And the invite offers "Join at meet.jpc.io/trivia"
+
   Scenario: Replies arrive on their own
     Given a new host signs up as "June Park"
     And they create "Lake day" at "Independence Lake" with the "Splash" look

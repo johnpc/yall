@@ -1,5 +1,6 @@
 import type { EventChange, HostEvent } from '../../src/features/events/eventsApi';
 import { createInviteStore } from '../../server/inviteStore';
+import { toRsvp } from '../../server/items';
 import { fakeTables } from './tables';
 
 /** One request from the fake client: which call, as whom, with what. */
@@ -42,7 +43,10 @@ export function createWorld() {
     const replies = mine(rsvps, call.owner);
     return mine(events, call.owner).map((event) => ({
       ...event,
-      rsvps: replies.filter((rsvp) => rsvp.eventId === event.id),
+      callLink: event.callLink ?? '',
+      rsvps: replies
+        .filter((rsvp) => rsvp.eventId === event.id)
+        .map((rsvp) => ({ ...rsvp, ...toRsvp(rsvp) })),
     }));
   };
 

@@ -10,6 +10,7 @@ export interface EventDetails {
   description: string;
   locationName: string;
   address: string;
+  callLink: string;
   startsAt: string;
   endsAt: string;
   timeZone: string;
@@ -61,10 +62,18 @@ export async function fetchEvents(): Promise<HostEvent[]> {
     ),
   ]);
   const replies = Map.groupBy(
-    rsvps.flatMap((rsvp) => (isRsvpStatus(rsvp.status) ? [{ ...rsvp, status: rsvp.status }] : [])),
+    rsvps.flatMap((rsvp) =>
+      isRsvpStatus(rsvp.status)
+        ? [{ ...rsvp, status: rsvp.status, guests: (rsvp.guests ?? []).filter((g) => g !== null) }]
+        : [],
+    ),
     (rsvp) => rsvp.eventId,
   );
-  return events.map((event) => ({ ...event, rsvps: replies.get(event.id) ?? [] }));
+  return events.map((event) => ({
+    ...event,
+    callLink: event.callLink ?? '',
+    rsvps: replies.get(event.id) ?? [],
+  }));
 }
 
 export async function createEvent(details: EventDetails): Promise<HostEvent> {

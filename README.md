@@ -10,12 +10,13 @@
 
 ## What it does
 
-| For guests                                                 | For hosts                                                      |
-| ---------------------------------------------------------- | -------------------------------------------------------------- |
-| A picture preview in iMessage, drawn for each event        | Create an event in under a minute, with a live preview         |
-| Going, Maybe or Can't go, plus a headcount and a note      | Replies appear on their own, counted by people                 |
-| Add to calendar, with reminders a day and two hours before | Edit, cancel or bring back an event; the link stays the same   |
-| See who else is going, if the host allows it               | Six looks: Supper, Porch, Splash, Confetti, Campfire, Snow day |
+| For guests                                                     | For hosts                                                       |
+| -------------------------------------------------------------- | --------------------------------------------------------------- |
+| A picture preview in iMessage, drawn for each event            | Create an event in under a minute, with a live preview          |
+| Going, Maybe or Can't go, with who they're bringing and a note | Replies appear on their own, counted by people, friends deduped |
+| Add to calendar, with reminders a day and two hours before     | Edit, cancel or bring back an event; the link stays the same    |
+| Tap the video call link, or get directions, or both            | Put links in the details; they're tappable in the invite        |
+| See who else is going, if the host allows it                   | Six looks: Supper, Porch, Splash, Confetti, Campfire, Snow day  |
 
 ## Replying from iMessage
 

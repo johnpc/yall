@@ -3,6 +3,7 @@ import { html, raw } from 'hono/html';
 import guestScript from 'virtual:guest-script';
 import { drawArt } from '../shared/art';
 import { googleCalendarUrl, mapsUrl } from '../shared/calendar';
+import { linkLabel, splitLinks } from '../shared/links';
 import { longDate, timeRange } from '../shared/dates';
 import type { Invite } from '../shared/invite';
 import { describePhase, eventPhase, isOpen } from '../shared/phase';
@@ -17,18 +18,31 @@ export const INVITE_CSP =
   `default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; font-src 'self'; ` +
   `img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
 
-/** Directions only while there's somewhere to go. */
-const where = (invite: Invite, open: boolean) =>
-  invite.locationName || invite.address
-    ? html`<div>
-        <dt>Where</dt>
-        <dd>
-          ${invite.locationName || invite.address}
-          ${invite.locationName && invite.address ? html`<small>${invite.address}</small>` : ''}
-          ${open ? html`<a href="${mapsUrl(invite)}">Get directions</a>` : ''}
-        </dd>
-      </div>`
-    : '';
+const link = (url: string, label = linkLabel(url)) =>
+  html`<a href="${url}" target="_blank" rel="noopener">${label}</a>`;
+
+/** Text with its web addresses made tappable. */
+const linked = (text: string) =>
+  splitLinks(text).map((part) => ('url' in part ? link(part.url) : html`${part.text}`));
+
+/** Where to go, and how to join from afar; directions only while there's somewhere to go. */
+const where = (invite: Invite, open: boolean) => {
+  const place = invite.locationName || invite.address;
+  if (!place && !invite.callLink) return '';
+  return html`<div>
+    <dt>Where</dt>
+    <dd>
+      ${place}
+      ${invite.locationName && invite.address ? html`<small>${invite.address}</small>` : ''}
+      ${open && place ? html`<a href="${mapsUrl(invite)}">Get directions</a>` : ''}
+      ${
+        open && invite.callLink
+          ? html`<small>${link(invite.callLink, `Join at ${linkLabel(invite.callLink)}`)}</small>`
+          : ''
+      }
+    </dd>
+  </div>`;
+};
 
 const calendar = (invite: Invite, url: string) =>
   html`<section class="calendar" id="calendar">
@@ -58,7 +72,7 @@ export function renderInvitePage(invite: Invite, url: string, now: Date, appStor
             </div>
             ${where(invite, open)}
           </dl>
-          ${invite.description ? html`<p class="about">${invite.description}</p>` : ''}
+          ${invite.description ? html`<p class="about">${linked(invite.description)}</p>` : ''}
           <section id="guests" aria-live="polite" hidden></section>
           ${open ? calendar(invite, url) : ''}
         </main>

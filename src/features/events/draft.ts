@@ -8,6 +8,7 @@ export interface Draft {
   description: string;
   locationName: string;
   address: string;
+  callLink: string;
   starts: string;
   ends: string;
   theme: string;
@@ -35,6 +36,7 @@ export function newDraft(hostName: string, now: Date): Draft {
     description: '',
     locationName: '',
     address: '',
+    callLink: '',
     starts: toLocalInput(start),
     ends: toLocalInput(new Date(start.getTime() + 3 * HOUR)),
     theme: THEMES[0].id,
@@ -48,6 +50,7 @@ export const draftFrom = (event: EventDetails): Draft => ({
   description: event.description,
   locationName: event.locationName,
   address: event.address,
+  callLink: event.callLink,
   starts: toLocalInput(new Date(event.startsAt)),
   ends: toLocalInput(new Date(event.endsAt)),
   theme: event.theme,
@@ -68,6 +71,8 @@ export function draftProblem(draft: Draft): string {
   if (!draft.hostName.trim()) return 'Add who’s hosting.';
   const [starts, ends] = [Date.parse(draft.starts), Date.parse(draft.ends)];
   if (Number.isNaN(starts) || Number.isNaN(ends)) return 'Pick a start and end time.';
+  if (draft.callLink.trim() && !/^https?:\/\/\S+$/.test(draft.callLink.trim()))
+    return 'The call link needs to start with https://';
   return ends > starts ? '' : 'The end needs to be after the start.';
 }
 
@@ -81,6 +86,7 @@ export function detailsFrom(draft: Draft, original?: EventDetails): EventDetails
     description: draft.description.trim(),
     locationName: draft.locationName.trim(),
     address: draft.address.trim(),
+    callLink: draft.callLink.trim(),
     startsAt: new Date(draft.starts).toISOString(),
     endsAt: new Date(draft.ends).toISOString(),
     timeZone: original && sameTimes ? original.timeZone : deviceZone(),

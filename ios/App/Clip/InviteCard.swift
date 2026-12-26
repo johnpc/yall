@@ -42,7 +42,11 @@ struct InviteCard: View {
             if !invite.place.isEmpty {
                 Label(invite.place, systemImage: "mappin.and.ellipse").font(.title3)
             }
-            if !invite.description.isEmpty { Text(invite.description) }
+            if let call = invite.callURL {
+                Label { Link("Join at \(call.host ?? call.absoluteString)", destination: call) } icon: { Image(systemName: "video") }
+                    .font(.title3)
+            }
+            if !invite.description.isEmpty { Text(invite.linkedDescription) }
             if invite.showGuestList, invite.goingCount > 0 {
                 Label("\(invite.goingCount) going", systemImage: "person.2")
             }

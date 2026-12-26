@@ -19,7 +19,7 @@ link to it.
 - `server/`: the Node server (Hono) for `/e`, `/og`, `/api`, `/.well-known`, and the host app's page everywhere else. A new top-level path also needs a route in `scripts/package-hosting.mjs` and an entry in `SERVER_PATHS` in `vite.config.ts`.
 - `guest/`: the invite page's script. Compiled to a string and inlined by `vite.guest.ts`.
 - `src/`: the host app, in feature folders. Hooks hold logic; components render.
-- `amplify/`: Cognito, the data schema, and the invite server's IAM role. The server writes `Rsvp` rows directly, so a schema change there also changes `server/items.ts`.
+- `amplify/`: Cognito, the data schema, and the invite server's IAM role. The server writes `Rsvp` rows directly, so a schema change there also changes `server/items.ts`. Fields added later (`Event.callLink`, `Rsvp.guests`) are optional in the schema and defaulted when read, because older rows lack them.
 - `e2e/fake/`: the in-memory backend. The real invite store runs on top of it.
 - `ios/`, `android/`: Capacitor shells. `ios/App/Clip` is the native App Clip.
 
@@ -31,6 +31,13 @@ link to it.
   the invite script re-derives it from live data so a cached page closes itself, and the host app
   sorts and gates with it. Never compare `endsAt` to the clock anywhere else. The App Clip's
   `Invite.takesReplies` mirrors `isOpen` in Swift; change both or neither.
+- **Headcount comes from `shared/headcount.ts`.** A reply speaks for `partySize` people and may
+  name the others in `guests`. `people()` lists everyone once: a person's own reply outranks being
+  listed by someone else (matched by normalised full name), so a friend who was brought along and
+  then answers for themselves is counted once, with their own answer. Server (`toInvite`), host
+  app (`groupReplies`) and the guest list all count through it; never sum `partySize`.
+- Web addresses in the details become links (`shared/links.ts` on the server, `NSDataDetector` in
+  the Clip). A video call is its own field, `callLink`: directions and "Join at …" sit side by side.
 - The invite script's reply sheet reports refusals by key (`MESSAGES` in `guest/replies.ts`). A
   refusal in `CLOSES_INVITE` means the page is out of date, so the sheet asks for a live refresh.
 - Server state is react-query. Writes go through `useListMutation`: applied on tap, rolled back on failure, never followed by a refetch.

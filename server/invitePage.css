@@ -221,6 +221,36 @@ textarea {
   font: inherit;
   font-weight: 400;
 }
+#party {
+  display: grid;
+  gap: 1rem;
+}
+#companions {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#companions legend {
+  margin-bottom: 0.625rem;
+  font-weight: 600;
+}
+#companions small {
+  font-weight: 400;
+  opacity: 0.8;
+}
+#companion-names {
+  display: grid;
+  gap: 0.5rem;
+}
+.quiet.small {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 #reply-error:empty {
   display: none;
 }
