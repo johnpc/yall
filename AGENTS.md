@@ -175,6 +175,15 @@ link to it.
 - The invite page adds the App Clip card only when the server has `APPLE_APP_STORE_ID`. Leave it
   unset until the app is live on the App Store: the card points at a store listing.
 
+## The bundle
+
+The host app ships as four chunks: `ionic` (Ionic core, its router, ionicons), `react`, `amplify`
+(auth, data, graphql) and the app's own `index` with react-query, plus lazy pages. The vendor
+chunks change only when a dependency does, so a release re-downloads a few dozen kB. Ionic core is
+the bulk (about 450 kB minified) and is already tree-shaken per component; the icons cost 23 kB.
+`npm run bundle:report` attributes each chunk's minified bytes to packages through the source maps;
+run it before believing any claim about what's heavy.
+
 ## Adding a package
 
 `npm install <pkg>` can drop nested Amplify CDK entries that `npm ci` insists on, which fails CI and

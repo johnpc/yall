@@ -27,7 +27,8 @@
     "typecheck": "tsc && tsc --noEmit -p amplify/tsconfig.json",
     "outputs:live": "node scripts/live-config.mjs",
     "outputs:fake": "test -f amplify_outputs.json || cp e2e/fake/amplify_outputs.fake.json amplify_outputs.json",
-    "check:lock": "npm ci --dry-run --ignore-scripts --loglevel=error > /dev/null"
+    "check:lock": "npm ci --dry-run --ignore-scripts --loglevel=error > /dev/null",
+    "bundle:report": "vite build --sourcemap && node scripts/bundle-report.mjs"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",
@@ -97,7 +98,7 @@
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
-  "description": "yall — invites worth opening. Create an event, text the link, watch the RSVPs roll in.",
+  "description": "yall \u2014 invites worth opening. Create an event, text the link, watch the RSVPs roll in.",
   "engines": {
     "node": ">=24"
   },

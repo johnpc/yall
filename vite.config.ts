@@ -27,10 +27,25 @@ const inviteServer = (): Plugin => ({
 /** Ionic doesn't mark its modules side-effect free, so unused components and icons would all ship. */
 const PURE_MODULES = /node_modules\/(@ionic\/(core\/components|react)|ionicons\/icons)\//;
 
+/**
+ * The main bundle is mostly Ionic, React and Amplify, which change only when a dependency does.
+ * In chunks of their own they stay cached across deploys; a release re-downloads only the app's
+ * own code. `npm run bundle:report` says what each chunk holds.
+ */
+const VENDOR_CHUNKS = [
+  { name: 'ionic', test: /node_modules\/(@ionic|ionicons)\// },
+  { name: 'react', test: /node_modules\/(react|react-dom|react-router|scheduler)\// },
+  {
+    name: 'amplify',
+    test: /node_modules\/(aws-amplify|@aws-amplify|@aws-sdk|@smithy|graphql|rxjs|js-cookie|uuid)\//,
+  },
+];
+
 export default defineConfig({
   build: {
     rolldownOptions: {
       treeshake: { moduleSideEffects: (id) => !PURE_MODULES.test(id) || id.endsWith('.css') },
+      output: { codeSplitting: { groups: VENDOR_CHUNKS } },
     },
   },
   plugins: [...(FAKE ? [fakeBackend()] : []), react(), guestScript(), inviteServer()],
