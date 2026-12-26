@@ -1,3 +1,4 @@
+import { fakeBanners } from './banners';
 import { createWorld } from './world';
 
 type World = ReturnType<typeof createWorld>;
@@ -10,3 +11,4 @@ const holder = globalThis as typeof globalThis & { yallWorld?: World };
  */
 export const world: World = (holder.yallWorld ??= createWorld());
 export const liveStore = () => world.store;
+export const liveBanners = () => fakeBanners;

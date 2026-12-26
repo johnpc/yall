@@ -4,8 +4,9 @@
     "server/liveStore.ts",
     "scripts/*.mjs",
     "e2e/steps/*.ts",
-    "e2e/fake/{instance,eventsApi,authApi}.ts",
-    "amplify/backend.ts"
+    "amplify/backend.ts",
+    "e2e/fake/{instance,eventsApi,authApi,museApi}.ts",
+    "amplify/functions/*/handler.ts"
   ],
   "project": ["{src,shared,server,guest,e2e,amplify}/**/*.{ts,tsx}", "scripts/*.mjs", "*.ts"],
   "ignoreDependencies": [],

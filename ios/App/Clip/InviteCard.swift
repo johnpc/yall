@@ -29,7 +29,7 @@ struct InviteCard: View {
             }
         }
         .sheet(item: $draft) { ReplyForm(draft: $0, send: model.send) }
-        .sheet(isPresented: $isSavingDate) { CalendarEditor(invite: invite) }
+        .sheet(isPresented: $isSavingDate) { CalendarEditor(invite: invite, link: model.link) }
         .sensoryFeedback(.success, trigger: model.reply)
     }
 

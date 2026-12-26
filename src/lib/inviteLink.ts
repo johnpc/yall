@@ -7,3 +7,7 @@ const siteOrigin = (): string =>
   Capacitor.isNativePlatform() ? PUBLIC_ORIGIN : window.location.origin;
 
 export const inviteLink = (slug: string): string => `${siteOrigin()}/e/${slug}`;
+
+/** Where a banner the muse drew is served from, for an event's bannerKey. */
+export const bannerUrl = (bannerKey: string): string =>
+  bannerKey ? `${siteOrigin()}/b/${bannerKey.replace(/^banners\//, '')}` : '';

@@ -13,6 +13,12 @@ Feature: Hosting an event
     Then the invite link opens "Trivia night" hosted by "June Park"
     And the invite offers "Join at meet.jpc.io/trivia"
 
+  Scenario: The muse writes the details and draws the banner
+    Given a new host signs up as "June Park"
+    When they pick the "Hype" vibe and let the muse write the details and draw a banner
+    And they create the event
+    Then the invite opens with the banner and the muse’s details
+
   Scenario: Replies arrive on their own
     Given a new host signs up as "June Park"
     And they create "Lake day" at "Independence Lake" with the "Splash" look

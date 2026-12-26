@@ -4,16 +4,10 @@ import { drawArt } from '../shared/art';
 import { shortDateTime } from '../shared/dates';
 import type { Invite } from '../shared/invite';
 import { themeFor } from '../shared/themes';
-import displayFont from './fonts/bricolage-800.ttf?inline';
-import bodyFont from './fonts/instrument-600.ttf?inline';
+import type { Banner } from './banners';
+import { fonts } from './previewFonts';
 
 const PREVIEW_SIZE = { width: 1200, height: 630 } as const;
-
-const fromDataUrl = (url: string): Buffer => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
-const fonts = [
-  { name: 'Display', data: fromDataUrl(displayFont), weight: 800 as const },
-  { name: 'Body', data: fromDataUrl(bodyFont), weight: 600 as const },
-];
 
 function titleSize(title: string): number {
   if (title.length <= 16) return 132;
@@ -21,9 +15,14 @@ function titleSize(title: string): number {
   return title.length <= 50 ? 76 : 60;
 }
 
-function Poster({ invite }: { invite: Invite }) {
+const dataUrl = (type: string, bytes: Uint8Array | string): string =>
+  `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
+
+function Poster({ invite, banner }: { invite: Invite; banner: Banner | null }) {
   const theme = themeFor(invite.theme);
-  const art = `data:image/svg+xml;base64,${Buffer.from(drawArt(theme, 1200, 310)).toString('base64')}`;
+  const art = banner
+    ? dataUrl(banner.contentType, banner.body)
+    : dataUrl('image/svg+xml', drawArt(theme, 1200, 310));
   const line = invite.canceled ? 'Canceled' : shortDateTime(invite);
   return (
     <div
@@ -36,7 +35,7 @@ function Poster({ invite }: { invite: Invite }) {
         color: theme.ink,
       }}
     >
-      <img src={art} width={1200} height={310} />
+      <img src={art} width={1200} height={310} style={{ objectFit: 'cover' }} />
       <div
         style={{
           display: 'flex',
@@ -85,7 +84,10 @@ function Poster({ invite }: { invite: Invite }) {
 }
 
 /** The picture iMessage shows above the link. */
-export async function renderPreviewImage(invite: Invite): Promise<Uint8Array<ArrayBuffer>> {
-  const svg = await satori(<Poster invite={invite} />, { ...PREVIEW_SIZE, fonts });
+export async function renderPreviewImage(
+  invite: Invite,
+  banner: Banner | null = null,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const svg = await satori(<Poster invite={invite} banner={banner} />, { ...PREVIEW_SIZE, fonts });
   return new Uint8Array(new Resvg(svg, { font: { loadSystemFonts: false } }).render().asPng());
 }

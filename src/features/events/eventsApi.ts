@@ -2,6 +2,7 @@ import type { Rsvp } from '../../../shared/invite';
 import { isRsvpStatus } from '../../../shared/invite';
 import { backend } from '../../lib/backend';
 import { fetchHost } from '../auth/authApi';
+import { allPages, unwrap } from './appsync';
 import { newSlug } from './slug';
 
 export interface EventDetails {
@@ -11,6 +12,8 @@ export interface EventDetails {
   locationName: string;
   address: string;
   callLink: string;
+  /** Key of a banner the muse drew; empty for the drawn theme art. */
+  bannerKey: string;
   startsAt: string;
   endsAt: string;
   timeZone: string;
@@ -21,34 +24,6 @@ export interface EventDetails {
 export type HostRsvp = Rsvp & { id: string; eventId: string; createdAt: string };
 /** `id` is also the slug in the invite's link. */
 export type HostEvent = EventDetails & { id: string; canceled: boolean; rsvps: HostRsvp[] };
-
-interface Answer<Data> {
-  data: Data;
-  errors?: { message: string }[];
-}
-
-/** Unwraps an AppSync answer, which reports failure beside the data instead of throwing. */
-async function unwrap<Data>(call: Promise<Answer<Data>>, sentence: string): Promise<Answer<Data>> {
-  const answer = await call;
-  if (!answer.errors?.length) return answer;
-  console.error(answer.errors);
-  throw new Error(sentence);
-}
-
-type Page<Row> = Answer<Row[]> & { nextToken?: string | null };
-
-async function allPages<Row>(
-  fetchPage: (nextToken?: string) => Promise<Page<Row>>,
-): Promise<Row[]> {
-  const rows: Row[] = [];
-  let nextToken: string | undefined;
-  do {
-    const page: Page<Row> = await unwrap(fetchPage(nextToken), 'Couldn’t load your events.');
-    rows.push(...page.data);
-    nextToken = page.nextToken ?? undefined;
-  } while (nextToken);
-  return rows;
-}
 
 /** Every event with its replies, so opening an event needs no second trip. */
 export async function fetchEvents(): Promise<HostEvent[]> {
@@ -72,6 +47,7 @@ export async function fetchEvents(): Promise<HostEvent[]> {
   return events.map((event) => ({
     ...event,
     callLink: event.callLink ?? '',
+    bannerKey: event.bannerKey ?? '',
     rsvps: replies.get(event.id) ?? [],
   }));
 }

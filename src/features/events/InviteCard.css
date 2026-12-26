@@ -2,8 +2,14 @@
   overflow: hidden;
   border-radius: 1.25rem;
 }
-.invite-card .theme-art {
+.invite-card .theme-art,
+.invite-card-banner {
   height: 7.5rem;
+}
+.invite-card-banner {
+  display: block;
+  width: 100%;
+  object-fit: cover;
 }
 .invite-card-text {
   padding: 0.875rem 1.125rem 1.125rem;

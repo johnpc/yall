@@ -4,6 +4,7 @@ import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
 import { sampleEvent } from '../../testing/sampleEvent';
 import * as authApi from '../auth/authApi';
 import * as eventsApi from './eventsApi';
+import * as museApi from './museApi';
 
 vi.mock('../../lib/backend', () => ({ backend: {} }));
 const confirmLast = vi.hoisted(() => vi.fn());
@@ -170,6 +171,27 @@ describe('the event form', () => {
       hostName: 'June Park',
       theme: 'porch',
     });
+  });
+
+  it('lets the muse write the details and draw a banner in a vibe', async () => {
+    const write = vi.spyOn(museApi, 'writeDetails').mockResolvedValue('Loud and late.');
+    const draw = vi.spyOn(museApi, 'makeBanner').mockResolvedValue('banners/abc.png');
+    renderApp('/new');
+    await screen.findByText('Look');
+    expect(screen.getByText('Write the details').closest('ion-button')).toHaveAttribute('disabled');
+    typeInto('Event name', 'NYE');
+    await tap('Hype');
+    await tap('Write the details');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Details (optional)')).toHaveValue('Loud and late.'),
+    );
+    expect(write.mock.calls[0]?.[0]).toMatchObject({ title: 'NYE', vibe: 'hype' });
+    await tap('Draw a banner');
+    const banner = await screen.findByRole('presentation');
+    expect(banner).toHaveAttribute('src', expect.stringContaining('/b/abc.png'));
+    expect(draw).toHaveBeenCalledWith('NYE', 'hype', 'supper');
+    await tap('Back to the drawn look');
+    await waitFor(() => expect(screen.queryByRole('presentation')).not.toBeInTheDocument());
   });
 
   it('saves an edit', async () => {

@@ -13,9 +13,12 @@ final class InviteModel {
     private(set) var phase = Phase.loading
     private(set) var reply: Reply?
     private(set) var poster: URL?
+    /// The invite link this clip was opened with.
+    private(set) var link = URL(string: "https://yall.jpc.io")!
     private var api: InviteAPI?
 
     func open(_ link: URL) async {
+        self.link = link
         api = InviteAPI(link: link, token: GuestToken.current())
         await load()
     }

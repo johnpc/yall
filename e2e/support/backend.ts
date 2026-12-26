@@ -20,6 +20,7 @@ export async function throwEvent(request: APIRequestContext, title: string, plac
     locationName: place,
     address: '',
     callLink: '',
+    bannerKey: '',
     startsAt: new Date(start).toISOString(),
     endsAt: new Date(start + 3 * HOUR).toISOString(),
     timeZone: 'America/Detroit',

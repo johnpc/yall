@@ -26,10 +26,14 @@ body {
   height: clamp(200px, 36svh, 360px);
   overflow: hidden;
 }
-.art svg {
+.art svg,
+.art img {
   display: block;
   width: 100%;
   height: 100%;
+}
+.art img {
+  object-fit: cover;
 }
 main {
   max-width: 36rem;

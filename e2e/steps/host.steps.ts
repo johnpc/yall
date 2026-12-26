@@ -47,6 +47,31 @@ When(
   async ({ page, world }, title: string, place: string, look: string, callLink: string) =>
     createEvent(page, world, title, place, look, callLink),
 );
+When(
+  'they pick the {string} vibe and let the muse write the details and draw a banner',
+  async ({ page }, vibe: string) => {
+    await page.getByText('Create an event').click();
+    await page.getByLabel('Event name').fill('Lights out');
+    await page.getByRole('radio', { name: vibe }).click();
+    await page.getByText('Write the details').click();
+    await expect(page.getByLabel('Details (optional)')).toHaveValue(/Lights out: .+/);
+    await page.getByText('Draw a banner').click();
+    await expect(page.locator('.invite-card-banner')).toBeVisible();
+  },
+);
+When('they create the event', async ({ page, world }) => {
+  await page.locator('form').getByText('Create event').click();
+  const link = page.locator('ion-button', { hasText: 'See it as a guest' });
+  await expect(link).toBeVisible();
+  world.slug = (await link.getAttribute('href'))?.split('/e/')[1] ?? '';
+});
+Then('the invite opens with the banner and the muse’s details', async ({ page, world }) => {
+  await page.goto(`/e/${world.slug}`);
+  const banner = page.locator('.art img');
+  await expect(banner).toBeVisible();
+  expect(await banner.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('.about')).toContainText('Lights out:');
+});
 Then('the invite offers {string}', async ({ page }, text: string) => {
   await expect(page.getByRole('link', { name: text })).toBeVisible();
 });

@@ -3,6 +3,8 @@ import { HTTPException } from 'hono/http-exception';
 import { toIcs } from '../shared/calendar';
 import { createApi } from './api';
 import { APPLE_APP_SITE_ASSOCIATION } from './appleAppSite';
+import { bannerKey, noBanners, type BannerStore } from './banners';
+import { previewRoute } from './previewRoute';
 import { INVITE_CSP, renderInvitePage } from './invitePage';
 import type { InviteStore } from './inviteStore';
 import { notFoundPage } from './notFoundPage';
@@ -21,13 +23,20 @@ function inviteUrl(c: Context, slug: string): string {
 
 export interface AppOptions {
   store: InviteStore;
+  banners?: BannerStore;
   now?: () => Date;
   appStoreId?: string;
   /** The host app's page, for every address that isn't the server's own. */
   shell?: string;
 }
 
-export function createApp({ store, now = () => new Date(), appStoreId, shell }: AppOptions): Hono {
+export function createApp({
+  store,
+  banners = noBanners,
+  now = () => new Date(),
+  appStoreId,
+  shell,
+}: AppOptions): Hono {
   const app = new Hono();
 
   const notFound = (c: Context) => c.html(notFoundPage, 404, { 'cache-control': 'no-store' });
@@ -52,14 +61,16 @@ export function createApp({ store, now = () => new Date(), appStoreId, shell }: 
     });
   });
 
-  app.get('/og/:slug/:version', async (c) => {
-    const invite = await store.find(c.req.param('slug'));
-    if (!invite) return notFound(c);
-    const { renderPreviewImage } = await import('./previewImage');
-    const current = c.req.param('version') === `${invite.version}.png`;
-    return c.body(await renderPreviewImage(invite), 200, {
-      'content-type': 'image/png',
-      'cache-control': current ? FOREVER : EDGE_CACHE,
+  app.get('/og/:slug/:version', (c) => previewRoute(c, store, banners, notFound));
+
+  /** A banner the muse drew. Its name is unique to one drawing, so it never changes. */
+  app.get('/b/:file', async (c) => {
+    const key = bannerKey(c.req.param('file'));
+    const banner = key ? await banners.read(key) : null;
+    if (!banner) return notFound(c);
+    return c.body(banner.body, 200, {
+      'content-type': banner.contentType,
+      'cache-control': FOREVER,
     });
   });
 

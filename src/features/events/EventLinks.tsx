@@ -1,4 +1,5 @@
 import { IonRouterLink } from '@ionic/react';
+import { bannerUrl } from '../../lib/inviteLink';
 import type { HostEvent } from './eventsApi';
 import { InviteCard } from './InviteCard';
 import { eventWhen, groupReplies, PHASE_LABELS } from './summary';
@@ -20,7 +21,12 @@ export function EventLinks({ title, events }: { title: string; events: HostEvent
       <h2>{title}</h2>
       {events.map((event) => (
         <IonRouterLink key={event.id} routerLink={`/events/${event.id}`}>
-          <InviteCard theme={event.theme} title={event.title} when={eventWhen(event)}>
+          <InviteCard
+            theme={event.theme}
+            banner={bannerUrl(event.bannerKey)}
+            title={event.title}
+            when={eventWhen(event)}
+          >
             <p className="event-replies">{replyLine(event)}</p>
           </InviteCard>
         </IonRouterLink>

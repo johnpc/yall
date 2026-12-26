@@ -1,7 +1,10 @@
 import { IonButton, IonTextarea, IonToggle } from '@ionic/react';
 import { Field } from '../../components/Field';
 import type { HostEvent } from './eventsApi';
+import { bannerUrl } from '../../lib/inviteLink';
 import { InviteCard } from './InviteCard';
+import { MuseBar } from './MuseBar';
+import { PlaceFields } from './PlaceFields';
 import { eventWhen } from './summary';
 import { detailsFrom, draftProblem } from './draft';
 import { ThemePicker } from './ThemePicker';
@@ -22,10 +25,12 @@ export function EventForm({ event: original }: { event?: HostEvent }) {
     >
       <InviteCard
         theme={draft.theme}
+        banner={bannerUrl(draft.bannerKey)}
         title={draft.title || 'Your event'}
         when={isTimed ? eventWhen(detailsFrom(draft, original)) : 'Pick a time'}
       />
       <ThemePicker value={draft.theme} onChange={change('theme')} />
+      <MuseBar draft={draft} change={change} />
       <Field
         label="Event name"
         value={draft.title}
@@ -48,30 +53,7 @@ export function EventForm({ event: original }: { event?: HostEvent }) {
         />
         <Field label="Ends" type="datetime-local" value={draft.ends} onChange={change('ends')} />
       </div>
-      <Field
-        label="Place (optional)"
-        value={draft.locationName}
-        onChange={change('locationName')}
-        maxlength={100}
-        placeholder="Our place"
-      />
-      <Field
-        label="Address (optional)"
-        value={draft.address}
-        onChange={change('address')}
-        maxlength={200}
-        autocomplete="street-address"
-      />
-      <Field
-        label="Video call link (optional)"
-        type="url"
-        inputmode="url"
-        value={draft.callLink}
-        onChange={change('callLink')}
-        maxlength={500}
-        placeholder="https://"
-        helperText="Guests get a Join button, and it goes in the calendar invite"
-      />
+      <PlaceFields draft={draft} change={change} />
       <IonTextarea
         className="field"
         fill="solid"

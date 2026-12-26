@@ -13,6 +13,7 @@ export const sampleInvite = (change: Partial<Invite> = {}): Invite => ({
   endsAt: '2027-01-17T03:00:00Z',
   timeZone: 'America/Detroit',
   theme: 'supper',
+  banner: '',
   canceled: false,
   version: 1798000000000,
   showGuestList: true,

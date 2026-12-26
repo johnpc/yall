@@ -1,4 +1,5 @@
 import { people } from '../shared/headcount';
+import { bannerPath } from './banners';
 import type { Invite, Rsvp } from '../shared/invite';
 
 /** Rows as AppSync stores them. Hosts' rows come through its schema; replies through `parseRsvp`. */
@@ -16,8 +17,9 @@ export interface EventItem extends Stored {
   description: string;
   locationName: string;
   address: string;
-  /** Events made before the field existed have none. */
+  /** Events made before the fields existed have neither. */
   callLink?: string;
+  bannerKey?: string;
   startsAt: string;
   endsAt: string;
   timeZone: string;
@@ -49,6 +51,7 @@ export function toInvite(event: EventItem, rsvps: RsvpItem[]): Invite {
     endsAt: event.endsAt,
     timeZone: event.timeZone,
     theme: event.theme,
+    banner: bannerPath(event.bannerKey),
     canceled: event.canceled,
     version: Date.parse(event.updatedAt),
     showGuestList: event.showGuestList,

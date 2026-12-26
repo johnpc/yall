@@ -60,7 +60,9 @@ export function renderInvitePage(invite: Invite, url: string, now: Date, appStor
         ${inviteHead(invite, url, appStoreId)}
       </head>
       <body data-slug="${invite.slug}" data-version="${invite.version}">
-        <div class="art" aria-hidden="true">${raw(drawArt(themeFor(invite.theme)))}</div>
+        <div class="art" aria-hidden="true">
+          ${invite.banner ? html`<img src="${invite.banner}" alt="" />` : raw(drawArt(themeFor(invite.theme)))}
+        </div>
         <main>
           <p class="badge" id="badge">${describePhase(invite, now)}</p>
           <h1>${invite.title}</h1>

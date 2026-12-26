@@ -1,4 +1,5 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
+import { muse } from '../functions/muse/resource';
 
 /**
  * Hosts reach their own rows through AppSync. Guests have no access here at all:
@@ -17,6 +18,8 @@ const schema = a.schema({
       address: a.string().required(),
       /** A video call or similar to join, when the host gave one. */
       callLink: a.string(),
+      /** A banner the muse drew, as a key in the banners bucket; the drawn theme art otherwise. */
+      bannerKey: a.string(),
       startsAt: a.datetime().required(),
       endsAt: a.datetime().required(),
       timeZone: a.string().required(),
@@ -46,6 +49,33 @@ const schema = a.schema({
     .identifier(['eventId', 'id'])
     .secondaryIndexes((index) => [index('owner').queryField('rsvpsByOwner')])
     .authorization((allow) => [allow.ownerDefinedIn('owner').to(['read', 'delete'])]),
+
+  /** The muse writes the details blurb in a vibe. Signed-in hosts only. */
+  writeDetails: a
+    .mutation()
+    .arguments({
+      title: a.string().required(),
+      vibe: a.string().required(),
+      when: a.string().required(),
+      place: a.string(),
+      callLink: a.string(),
+      hints: a.string(),
+    })
+    .returns(a.customType({ description: a.string().required() }))
+    .handler(a.handler.function(muse))
+    .authorization((allow) => [allow.authenticated()]),
+
+  /** The muse draws a banner and answers with its key. Signed-in hosts only. */
+  makeBanner: a
+    .mutation()
+    .arguments({
+      title: a.string().required(),
+      vibe: a.string().required(),
+      theme: a.string().required(),
+    })
+    .returns(a.customType({ key: a.string().required() }))
+    .handler(a.handler.function(muse))
+    .authorization((allow) => [allow.authenticated()]),
 });
 
 export type Schema = ClientSchema<typeof schema>;

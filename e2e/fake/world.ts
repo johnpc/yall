@@ -44,6 +44,7 @@ export function createWorld() {
     return mine(events, call.owner).map((event) => ({
       ...event,
       callLink: event.callLink ?? '',
+      bannerKey: event.bannerKey ?? '',
       rsvps: replies
         .filter((rsvp) => rsvp.eventId === event.id)
         .map((rsvp) => ({ ...rsvp, ...toRsvp(rsvp) })),

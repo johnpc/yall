@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
+import { Resvg } from '@resvg/resvg-js';
 import { describe, expect, it, vi } from 'vitest';
 import { sampleInvite } from '../shared/testing/sampleInvite';
 import { createApp } from './app';
@@ -104,6 +105,41 @@ describe('the invite page', () => {
       expect(await response.text()).toContain('No invite here');
     },
   );
+});
+
+describe('banners the muse drew', () => {
+  const png = new Uint8Array(
+    new Resvg(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="#c8371f"/></svg>',
+    )
+      .render()
+      .asPng(),
+  );
+  const banners = {
+    read: async (key: string) =>
+      key === 'banners/abc.png' ? { body: png, contentType: 'image/png' } : null,
+  };
+
+  it('serves a banner for good, and nothing for a name that isn’t one', async () => {
+    const app = createApp({ store: memoryStore(invite), banners });
+    const hit = await app.request('/b/abc.png');
+    expect(hit.status).toBe(200);
+    expect(hit.headers.get('content-type')).toBe('image/png');
+    expect(hit.headers.get('cache-control')).toContain('immutable');
+    expect((await app.request('/b/nope.png')).status).toBe(404);
+    expect((await app.request('/b/../secret')).status).toBe(404);
+  });
+
+  it('puts the banner at the top of the invite and in its preview', async () => {
+    const drawn = sampleInvite({ banner: '/b/abc.png' });
+    const app = createApp({ store: memoryStore(drawn), banners, now });
+    const page = await (await app.request(`http://yall.jpc.io/e/${invite.slug}`)).text();
+    expect(page).toContain('<img src="/b/abc.png" alt="" />');
+    expect(page).not.toContain('<svg');
+    const response = await app.request(`/og/${invite.slug}/${invite.version}.png`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
 });
 
 it('answers every other address with the host app', async () => {

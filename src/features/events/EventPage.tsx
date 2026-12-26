@@ -10,6 +10,7 @@ import {
 import { useParams } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
 import { eventPhase, isOpen, timing } from '../../../shared/phase';
+import { bannerUrl } from '../../lib/inviteLink';
 import type { HostEvent } from './eventsApi';
 import { InviteCard } from './InviteCard';
 import { ReplyList } from './ReplyList';
@@ -31,7 +32,12 @@ function EventDetail({ event }: { event: HostEvent }) {
   const phase = eventPhase(event, now);
   return (
     <div className="page event-page">
-      <InviteCard theme={event.theme} title={event.title} when={eventWhen(event)}>
+      <InviteCard
+        theme={event.theme}
+        banner={bannerUrl(event.bannerKey)}
+        title={event.title}
+        when={eventWhen(event)}
+      >
         {PHASE_LABELS[phase] && <strong>{PHASE_LABELS[phase]}</strong>}
       </InviteCard>
       {isOpen(phase) ? (

@@ -1,10 +1,12 @@
 import { defineBackend } from '@aws-amplify/backend';
 import { Duration } from 'aws-cdk-lib';
-import { Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
+import { muse } from './functions/muse/resource';
+import { storage } from './storage/resource';
 
-const backend = defineBackend({ auth, data });
+const backend = defineBackend({ auth, data, muse, storage });
 
 // Hosts open the app a few times a year; don't sign them out in between.
 const { cfnUserPoolClient } = backend.auth.resources.cfnResources;
@@ -28,10 +30,27 @@ const server = new Role(stack, 'InviteServerRole', {
 events.grant(server, 'dynamodb:GetItem');
 rsvps.grant(server, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query');
 
+// Banners: the muse draws into the bucket, the server reads them out for /b/.
+const banners = backend.storage.resources.bucket;
+banners.grantPut(backend.muse.resources.lambda);
+banners.grantRead(server);
+backend.muse.addEnvironment('BANNER_BUCKET', banners.bucketName);
+// Claude on Bedrock, through the cross-region profile and the models it fronts.
+backend.muse.resources.lambda.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'],
+    resources: [
+      `arn:aws:bedrock:*:${stack.account}:inference-profile/us.anthropic.claude-opus-5-5*`,
+      'arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5*',
+    ],
+  }),
+);
+
 backend.addOutput({
   custom: {
     eventTable: events.tableName,
     rsvpTable: rsvps.tableName,
     inviteServerRole: server.roleArn,
+    bannerBucket: banners.bucketName,
   },
 });

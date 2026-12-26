@@ -1,5 +1,6 @@
 import type { EventDetails } from './eventsApi';
 import { THEMES } from '../../../shared/themes';
+import { deviceZone, toLocalInput } from './localTime';
 
 /** The form's fields: times are the device's local clock, as a datetime input holds them. */
 export interface Draft {
@@ -9,6 +10,7 @@ export interface Draft {
   locationName: string;
   address: string;
   callLink: string;
+  bannerKey: string;
   starts: string;
   ends: string;
   theme: string;
@@ -16,14 +18,6 @@ export interface Draft {
 }
 
 const HOUR = 3_600_000;
-const deviceZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-/** 2027-01-16T19:00, in the device's zone. */
-function toLocalInput(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const day = [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-');
-  return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
 
 /** Next Saturday evening, a week out if today is Saturday. */
 export function newDraft(hostName: string, now: Date): Draft {
@@ -37,6 +31,7 @@ export function newDraft(hostName: string, now: Date): Draft {
     locationName: '',
     address: '',
     callLink: '',
+    bannerKey: '',
     starts: toLocalInput(start),
     ends: toLocalInput(new Date(start.getTime() + 3 * HOUR)),
     theme: THEMES[0].id,
@@ -51,6 +46,7 @@ export const draftFrom = (event: EventDetails): Draft => ({
   locationName: event.locationName,
   address: event.address,
   callLink: event.callLink,
+  bannerKey: event.bannerKey,
   starts: toLocalInput(new Date(event.startsAt)),
   ends: toLocalInput(new Date(event.endsAt)),
   theme: event.theme,
@@ -87,6 +83,7 @@ export function detailsFrom(draft: Draft, original?: EventDetails): EventDetails
     locationName: draft.locationName.trim(),
     address: draft.address.trim(),
     callLink: draft.callLink.trim(),
+    bannerKey: draft.bannerKey,
     startsAt: new Date(draft.starts).toISOString(),
     endsAt: new Date(draft.ends).toISOString(),
     timeZone: original && sameTimes ? original.timeZone : deviceZone(),

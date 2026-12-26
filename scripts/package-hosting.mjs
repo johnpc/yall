@@ -24,7 +24,7 @@ for (const name of readdirSync('node_modules/@resvg')) {
 writeFileSync(`${COMPUTE}/package.json`, JSON.stringify({ type: 'module' }));
 
 const server = { kind: 'Compute', src: 'default' };
-const paths = ['/e/*', '/og/*', '/api/*', '/.well-known/*'];
+const paths = ['/e/*', '/og/*', '/b/*', '/api/*', '/.well-known/*'];
 writeFileSync(
   `${OUT}/deploy-manifest.json`,
   JSON.stringify(

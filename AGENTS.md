@@ -19,6 +19,14 @@ link to it.
 - `server/`: the Node server (Hono) for `/e`, `/og`, `/api`, `/.well-known`, and the host app's page everywhere else. A new top-level path also needs a route in `scripts/package-hosting.mjs` and an entry in `SERVER_PATHS` in `vite.config.ts`.
 - `guest/`: the invite page's script. Compiled to a string and inlined by `vite.guest.ts`.
 - `src/`: the host app, in feature folders. Hooks hold logic; components render.
+- `amplify/functions/muse/`: the host's muse, one Lambda behind two signed-in mutations. `writeDetails`
+  has Claude Opus 5.5 on Bedrock (5.6 needs a data-retention mode this account doesn't have) (Anthropic SDK, `us-west-2`, structured output) write the blurb in a
+  vibe; `makeBanner` has Gemini (`GEMINI_API_KEY` secret) draw a 16:9 banner into the banners bucket
+  (`amplify/storage/`). AppSync doesn't always pass `info.fieldName`, so the handler tells the two
+  apart by their arguments. Banners reach guests through the server's `/b/<file>` route (the server
+  role reads the bucket); the invite's `banner` is that path, and the preview image and the Clip's
+  poster use it. The fake muse (`e2e/fake/museApi.ts`, `e2e/fake/banners.ts`) answers canned blurbs
+  and draws the theme art, so CI never calls a model.
 - `amplify/`: Cognito, the data schema, and the invite server's IAM role. The server writes `Rsvp` rows directly, so a schema change there also changes `server/items.ts`. Fields added later (`Event.callLink`, `Rsvp.guests`) are optional in the schema and defaulted when read, because older rows lack them.
 - `e2e/fake/`: the in-memory backend. The real invite store runs on top of it.
 - `ios/`, `android/`: Capacitor shells. `ios/App/Clip` is the native App Clip.
@@ -70,6 +78,12 @@ link to it.
   `scripts/add-clip-ui-tests.rb` (xcodeproj gem); re-run it if the project is regenerated. The mini's
   Xcode 27 has no Simulator.app, so simulators are headless there: `simctl io` for pictures, XCUITest
   for taps.
+
+## Secrets
+
+- `GEMINI_API_KEY` lives in SSM for the Amplify app (`/amplify/shared/<appId>/GEMINI_API_KEY` and
+  `/amplify/<appId>/main/GEMINI_API_KEY`) and per sandbox (`npx ampx sandbox secret set`). Never in
+  the repo, never in `amplify_outputs.json`.
 
 ## Shipping the iOS app
 

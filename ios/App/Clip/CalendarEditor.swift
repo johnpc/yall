@@ -4,6 +4,8 @@ import SwiftUI
 /// Apple's own "New Event" sheet, filled in with both reminders. It needs no calendar permission.
 struct CalendarEditor: UIViewControllerRepresentable {
     let invite: Invite
+    /// The invite's own address, so the calendar entry leads back to it.
+    let link: URL
     @Environment(\.dismiss) private var dismiss
 
     func makeUIViewController(context: Context) -> EKEventEditViewController {
@@ -11,7 +13,9 @@ struct CalendarEditor: UIViewControllerRepresentable {
         let event = EKEvent(eventStore: store)
         event.title = invite.title
         event.location = invite.place
-        event.notes = invite.description
+        // The same notes the web calendar file carries: details, the call, and the way back.
+        event.notes = [invite.description, invite.callLink, link.absoluteString].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        event.url = invite.callURL ?? link
         event.startDate = invite.startsAt
         event.endDate = invite.endsAt
         event.timeZone = TimeZone(identifier: invite.timeZone)

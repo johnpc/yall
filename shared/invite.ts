@@ -17,6 +17,8 @@ export interface Invite {
   endsAt: string;
   timeZone: string;
   theme: string;
+  /** Path of the banner the muse drew (served by /b/), or empty for the drawn theme art. */
+  banner: string;
   canceled: boolean;
   /** Changes whenever the host edits; keys the preview image and stale-page check. */
   version: number;
@@ -56,6 +58,7 @@ export function parseInvite(value: Json): Invite | null {
     endsAt: readString(value, 'endsAt'),
     timeZone: readString(value, 'timeZone'),
     theme: readString(value, 'theme'),
+    banner: readString(value, 'banner'),
     canceled: value.canceled === true,
     version: readNumber(value, 'version'),
     showGuestList: value.showGuestList === true,

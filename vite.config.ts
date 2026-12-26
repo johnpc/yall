@@ -8,7 +8,7 @@ import { guestScript } from './vite.guest.ts';
 /** E2E_FAKE=1 runs the whole app on an in-memory backend, with no AWS. */
 const FAKE = Boolean(process.env.E2E_FAKE);
 const STORE = FAKE ? '/e2e/fake/instance.ts' : '/server/liveStore.ts';
-const SERVER_PATHS = /^\/(e|og|api|\.well-known)\//;
+const SERVER_PATHS = /^\/(e|og|b|api|\.well-known)\//;
 
 /** Runs the invite server inside the dev server, on the same origin as in production. */
 const inviteServer = (): Plugin => ({
@@ -17,8 +17,9 @@ const inviteServer = (): Plugin => ({
     vite.middlewares.use(async (request, response, next) => {
       if (!SERVER_PATHS.test(request.url ?? '')) return next();
       const { createApp } = await vite.ssrLoadModule('/server/app.ts');
-      const { liveStore } = await vite.ssrLoadModule(STORE);
-      await getRequestListener(createApp({ store: liveStore() }).fetch)(request, response);
+      const { liveStore, liveBanners } = await vite.ssrLoadModule(STORE);
+      const app = createApp({ store: liveStore(), banners: liveBanners() });
+      await getRequestListener(app.fetch)(request, response);
     });
   },
 });
