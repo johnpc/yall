@@ -48,6 +48,12 @@
   --ion-text-color: #fbeee9;
   --ion-text-color-rgb: 251, 238, 233;
   --ion-toolbar-background: #1a1210;
+  --ion-color-danger: #ff7a7a;
+  --ion-color-danger-rgb: 255, 122, 122;
+  --ion-color-danger-contrast: #1a1210;
+  --ion-color-danger-contrast-rgb: 26, 18, 16;
+  --ion-color-danger-shade: #e06b6b;
+  --ion-color-danger-tint: #ff8787;
   color-scheme: dark;
 }
 
@@ -93,8 +99,13 @@ ion-button {
   text-transform: none;
 }
 ion-button[fill='clear'],
-ion-button.button-clear {
+ion-button.button-clear,
+ion-back-button {
   --color: var(--yall-link);
+}
+ion-input.field,
+ion-textarea.field {
+  --border-width: 0;
 }
 ion-input.field,
 ion-textarea.field {

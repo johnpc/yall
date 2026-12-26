@@ -17,14 +17,15 @@ export const INVITE_CSP =
   `default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; font-src 'self'; ` +
   `img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
 
-const where = (invite: Invite) =>
+/** Directions only while there's somewhere to go. */
+const where = (invite: Invite, open: boolean) =>
   invite.locationName || invite.address
     ? html`<div>
         <dt>Where</dt>
         <dd>
           ${invite.locationName || invite.address}
           ${invite.locationName && invite.address ? html`<small>${invite.address}</small>` : ''}
-          <a href="${mapsUrl(invite)}">Get directions</a>
+          ${open ? html`<a href="${mapsUrl(invite)}">Get directions</a>` : ''}
         </dd>
       </div>`
     : '';
@@ -55,7 +56,7 @@ export function renderInvitePage(invite: Invite, url: string, now: Date, appStor
               <dt>When</dt>
               <dd>${longDate(invite)}<small>${timeRange(invite)}</small></dd>
             </div>
-            ${where(invite)}
+            ${where(invite, open)}
           </dl>
           ${invite.description ? html`<p class="about">${invite.description}</p>` : ''}
           <section id="guests" aria-live="polite" hidden></section>

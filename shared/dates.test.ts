@@ -15,7 +15,9 @@ describe('dates', () => {
 
   it('names the end day only when the event really spans days', () => {
     expect(timeRange(invite)).toBe('7:00 PM to 10:00 PM EST');
-    expect(timeRange({ ...invite, endsAt: '2027-01-17T06:00:00Z' })).toBe('7:00 PM to 1:00 AM EST');
+    expect(timeRange({ ...invite, endsAt: '2027-01-17T06:00:00Z' })).toBe(
+      '7:00 PM to Sun 1:00 AM EST',
+    );
     expect(timeRange({ ...invite, endsAt: '2027-01-18T17:00:00Z' })).toBe(
       '7:00 PM to Jan 18, 12:00 PM EST',
     );
