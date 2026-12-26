@@ -49,6 +49,9 @@ link to it.
   `after`, `guest/after.ts`, the Clip's card), and the event page offers `AfterParty` to write
   them. Only `isWebAddress` links (http or https) are ever rendered as links. They live beside
   `canceled` on `HostEvent`, not in `EventDetails`, so the editor never overwrites them.
+- **Make the next one** (`/events/:id/next`) opens the editor with `nextDraft`: the same event four
+  weeks on (same weekday and hour), saved as a new event. `useCopyGuests` then puts the old guest
+  list on it, each guest with a fresh personal link; replies never carry over.
 - Web addresses in the details become links (`shared/links.ts` on the server, `NSDataDetector` in
   the Clip). A video call is its own field, `callLink`: directions and "Join at …" sit side by side.
 - **The guest list** (`src/features/guests/`, `Guest` model) is who the host invited: name and phone,

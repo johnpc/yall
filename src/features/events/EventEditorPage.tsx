@@ -12,8 +12,10 @@ import { LoadState } from '../../components/LoadState';
 import { EventForm } from './EventForm';
 import { useEvent } from './useEvents';
 
-/** Creates an event at /new, edits one at /events/:id/edit. */
-export function EventEditorPage() {
+const TITLES = { new: 'New event', edit: 'Edit event', next: 'The next one' };
+
+/** Creates an event at /new, edits one at /events/:id/edit, repeats one at /events/:id/next. */
+export function EventEditorPage({ next = false }: { next?: boolean }) {
   const { id = '' } = useParams();
   const { event, isLoading, isError, retry } = useEvent(id);
   const missing = id !== '' && !event;
@@ -24,7 +26,7 @@ export function EventEditorPage() {
           <IonButtons slot="start">
             <IonBackButton defaultHref={id ? `/events/${id}` : '/'} text="Cancel" icon="" />
           </IonButtons>
-          <IonTitle>{id ? 'Edit event' : 'New event'}</IonTitle>
+          <IonTitle>{TITLES[next ? 'next' : id ? 'edit' : 'new']}</IonTitle>
         </IonToolbar>
       </IonHeader>
       <IonContent>
@@ -34,7 +36,7 @@ export function EventEditorPage() {
           onRetry={retry}
           empty={missing && <h2>That event is gone</h2>}
         >
-          <EventForm key={id} event={event ?? undefined} />
+          <EventForm key={id} event={event ?? undefined} next={next} />
         </LoadState>
       </IonContent>
     </IonPage>

@@ -8,6 +8,9 @@ import { test } from '../support/fixtures';
 
 const { Given, When, Then } = createBdd(test);
 
+/** Ionic keeps the pages behind the current one in the DOM; this is the one on screen. */
+const shown = (page: Page) => page.locator('div.ion-page:not(.ion-page-hidden)');
+
 Given('a new host signs up as {string}', async ({ page, world }, name: string) => {
   world.owner = newEmail();
   await page.goto('/');
@@ -115,7 +118,7 @@ When(
 Then(
   'the guest list shows {string} as {string}',
   async ({ page }, name: string, status: string) => {
-    const row = page.locator('.guest-list li', { hasText: name });
+    const row = shown(page).locator('.guest-list li', { hasText: name });
     await expect(row.getByText(status, { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
   },
 );
@@ -158,8 +161,8 @@ When(
 Then(
   'the event page shows {string} and {string}',
   async ({ page }, title: string, replies: string) => {
-    await expect(page.locator('.event-page').getByText(title)).toBeVisible();
-    await expect(page.getByText(replies)).toBeVisible();
+    await expect(shown(page).locator('.event-page').getByText(title)).toBeVisible();
+    await expect(shown(page).getByText(replies)).toBeVisible();
   },
 );
 Then(
@@ -214,6 +217,22 @@ Then(
     await expect(page.getByText('Going', { exact: true })).toHaveCount(0);
   },
 );
+
+When('they make the next one', async ({ page, world }) => {
+  world.first = world.slug;
+  await page.getByText('Make the next one').click();
+  await expect(page.getByText('The next one')).toBeVisible();
+  await page.locator('form').getByText('Create event').click();
+  const link = shown(page).getByRole('link', { name: 'See it as a guest' });
+  await expect(link).toBeVisible();
+  world.slug = (await link.getAttribute('href'))?.split('/e/')[1] ?? '';
+});
+Then('the new invite is its own link, four weeks after the first', async ({ request, world }) => {
+  expect(world.slug).not.toBe(world.first);
+  const startOf = async (slug: string) =>
+    Date.parse((await (await request.get(`/api/invites/${slug}`)).json()).invite.startsAt);
+  expect((await startOf(world.slug)) - (await startOf(world.first))).toBe(28 * 24 * 3_600_000);
+});
 
 When('Claude asks to connect and the host allows it', async ({ page, world }) => {
   world.claude = await connectClaude(page);

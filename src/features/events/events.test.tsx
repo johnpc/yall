@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
 import { sampleEvent } from '../../testing/sampleEvent';
 import * as authApi from '../auth/authApi';
+import * as guestsApi from '../guests/guestsApi';
+import { toLocalInput } from './localTime';
 import * as eventsApi from './eventsApi';
 import * as museApi from './museApi';
 
@@ -259,6 +261,42 @@ describe('the event form', () => {
       'Couldn’t create the event. Try again.',
     );
     expect(window.location.pathname).toBe('/new');
+  });
+
+  it('makes the next one four weeks on, and carries the guest list over', async () => {
+    const sam = { eventId: 'event-1', id: 'keysam000001', name: 'Sam Lee', phone: '989-555-0100' };
+    vi.spyOn(guestsApi, 'fetchGuests').mockResolvedValue([sam]);
+    const add = vi
+      .spyOn(guestsApi, 'addGuest')
+      .mockImplementation(async (eventId, name, phone) => ({
+        eventId,
+        id: 'keynew000001',
+        name,
+        phone,
+      }));
+    // The backend remembers what was created, as the real one would when the list refetches.
+    const list = [event];
+    vi.spyOn(eventsApi, 'fetchEvents').mockImplementation(async () => list);
+    const create = vi.spyOn(eventsApi, 'createEvent').mockImplementation(async (details) => {
+      const made = { ...event, ...details, id: 'event-2', rsvps: [] };
+      list.push(made);
+      return made;
+    });
+    renderApp('/events/event-1/next');
+    expect(await screen.findByText('The next one')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Event name')).toHaveValue('Sunday supper');
+    // Saturday January 16 at 7 PM Detroit becomes Saturday February 13 at 7 PM.
+    expect(screen.getByLabelText('Starts')).toHaveValue(
+      toLocalInput(new Date('2027-02-14T00:00:00Z')),
+    );
+    submitForm();
+    await waitFor(() => expect(add).toHaveBeenCalledWith('event-2', 'Sam Lee', '989-555-0100'));
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      title: 'Sunday supper',
+      startsAt: '2027-02-14T00:00:00.000Z',
+      endsAt: '2027-02-14T03:00:00.000Z',
+    });
+    expect(await screen.findByText('Make the next one')).toBeInTheDocument();
   });
 
   it('saves an edit', async () => {

@@ -26,6 +26,7 @@ const HostRoutes = () => (
     <Route path="/new" element={<EventEditorPage />} />
     <Route path="/events/:id" element={<EventPage />} />
     <Route path="/events/:id/edit" element={<EventEditorPage />} />
+    <Route path="/events/:id/next" element={<EventEditorPage next />} />
     <Route path="/connect" element={<ConnectPage />} />
     <Route path="/settings" element={<SettingsPage />} />
     <Route path="*" element={<Navigate to="/" replace />} />

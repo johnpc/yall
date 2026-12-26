@@ -11,6 +11,8 @@ interface World {
   owner: string;
   /** Status codes from hammering an endpoint. */
   tries: number[];
+  /** The slug of the event the next one was made from. */
+  first: string;
   cancel: () => Promise<void>;
 }
 
@@ -23,6 +25,7 @@ export const test = base.extend<{ world: World }>({
       notices: '',
       owner: '',
       tries: [],
+      first: '',
       cancel: async () => undefined,
     }),
 });

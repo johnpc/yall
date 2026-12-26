@@ -37,6 +37,15 @@ Feature: Hosting an event
     Then the guest list shows "Sam Lee" as "Going"
     And they can nudge 1 and remind 1
 
+  Scenario: The next one takes the details and the guest list along
+    Given a new host signs up as "June Park"
+    And they create "Book club" at "Our place" with the "Supper" look
+    And they add "Sam Lee" at "989-555-0100" to the guest list
+    When they make the next one
+    Then the event page shows "Book club" and "No replies yet"
+    And the guest list shows "Sam Lee" as "No reply yet"
+    And the new invite is its own link, four weeks after the first
+
   Scenario: Replies arrive on their own
     Given a new host signs up as "June Park"
     And they create "Lake day" at "Independence Lake" with the "Splash" look

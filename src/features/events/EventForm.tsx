@@ -11,8 +11,14 @@ import { detailsFrom, draftProblem } from './draft';
 import { useEventEditor } from './useEventEditor';
 import './EventForm.css';
 
-export function EventForm({ event: original }: { event?: HostEvent }) {
-  const { draft, change, save, problem, isSaving } = useEventEditor(original);
+interface FormProps {
+  event?: HostEvent;
+  /** Start from `event` but make a new one: four weeks on, guest list and all. */
+  next?: boolean;
+}
+
+export function EventForm({ event: original, next = false }: FormProps) {
+  const { draft, change, save, problem, isSaving } = useEventEditor(original, next);
   const isTimed = draftProblem({ ...draft, title: 'x', hostName: 'x' }) === '';
   return (
     <form
@@ -27,7 +33,7 @@ export function EventForm({ event: original }: { event?: HostEvent }) {
         theme={draft.theme}
         banner={bannerUrl(draft.bannerKey)}
         title={draft.title || 'Your event'}
-        when={isTimed ? eventWhen(detailsFrom(draft, original)) : 'Pick a time'}
+        when={isTimed ? eventWhen(detailsFrom(draft, next ? undefined : original)) : 'Pick a time'}
       />
       <Field
         label="Event name"
@@ -63,7 +69,7 @@ export function EventForm({ event: original }: { event?: HostEvent }) {
       </IonToggle>
       {problem && <p role="alert">{problem}</p>}
       <IonButton type="submit" expand="block" disabled={isSaving}>
-        {original ? 'Save changes' : 'Create event'}
+        {original && !next ? 'Save changes' : 'Create event'}
       </IonButton>
     </form>
   );

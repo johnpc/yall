@@ -9,7 +9,7 @@ import {
 } from '@ionic/react';
 import { useParams } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
-import { eventPhase, isOpen, timing } from '../../../shared/phase';
+import { eventPhase, isOpen } from '../../../shared/phase';
 import { bannerUrl } from '../../lib/inviteLink';
 import { AfterParty } from './AfterParty';
 import type { HostEvent } from './eventsApi';
@@ -17,8 +17,8 @@ import { InviteCard } from './InviteCard';
 import { GuestList } from '../guests/GuestList';
 import { ReplyList } from './ReplyList';
 import { SharePanel } from './SharePanel';
+import { EventFooter } from './EventFooter';
 import { eventWhen, PHASE_LABELS } from './summary';
-import { useEventActions } from './useEventActions';
 import { useEvent } from './useEvents';
 import './EventPage.css';
 
@@ -29,9 +29,7 @@ const CLOSED_HELP = {
 } as const;
 
 function EventDetail({ event }: { event: HostEvent }) {
-  const { cancel, restore, destroy } = useEventActions();
-  const now = new Date();
-  const phase = eventPhase(event, now);
+  const phase = eventPhase(event, new Date());
   return (
     <div className="page event-page">
       <InviteCard
@@ -50,19 +48,7 @@ function EventDetail({ event }: { event: HostEvent }) {
       {phase === 'over' && <AfterParty event={event} />}
       <ReplyList event={event} />
       <GuestList event={event} />
-      <footer>
-        {timing(event, now) !== 'over' && (
-          <IonButton
-            fill={event.canceled ? 'solid' : 'clear'}
-            onClick={() => (event.canceled ? restore(event) : cancel(event))}
-          >
-            {event.canceled ? 'Bring event back' : 'Cancel event'}
-          </IonButton>
-        )}
-        <IonButton fill="clear" color="danger" onClick={() => destroy(event)}>
-          Delete event
-        </IonButton>
-      </footer>
+      <EventFooter event={event} />
     </div>
   );
 }

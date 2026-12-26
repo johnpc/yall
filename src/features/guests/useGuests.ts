@@ -34,3 +34,18 @@ export const useRemoveGuest = () =>
   useListMutation<HostGuest, HostGuest>(GUESTS_KEY, removeGuest, (list, { id }) =>
     list.filter((guest) => guest.id !== id),
   );
+
+/** Puts one event's guest list on another, one new personal link each. Failures are logged, not fatal. */
+export function useCopyGuests() {
+  const client = useQueryClient();
+  return async (from: string, to: string): Promise<void> => {
+    const list = client.getQueryData<HostGuest[]>(GUESTS_KEY) ?? (await fetchGuests());
+    const copies: HostGuest[] = [];
+    for (const guest of list.filter((entry) => entry.eventId === from))
+      await addGuest(to, guest.name, guest.phone).then(
+        (copy) => copies.push(copy),
+        (error: Error) => console.error(error),
+      );
+    client.setQueryData<HostGuest[]>(GUESTS_KEY, (current) => [...(current ?? []), ...copies]);
+  };
+}
