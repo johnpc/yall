@@ -38,5 +38,12 @@ export function useEventEditor(original?: HostEvent) {
     }
   };
 
-  return { draft, change, save, problem, isSaving: create.isPending };
+  return {
+    draft,
+    change,
+    save,
+    // What stopped the save: a field to fix, or the server's refusal, right under the button.
+    problem: problem || create.error?.message || update.error?.message || '',
+    isSaving: create.isPending,
+  };
 }

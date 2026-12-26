@@ -38,6 +38,8 @@ export function useCreateEvent() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: createEvent,
+    // The form shows the refusal under its button; no toast on top of it.
+    meta: { inline: true },
     onMutate: () => client.cancelQueries({ queryKey: EVENTS_KEY }),
     onSuccess: (event) =>
       client.setQueryData<HostEvent[]>(EVENTS_KEY, (list) => [...(list ?? []), event]),

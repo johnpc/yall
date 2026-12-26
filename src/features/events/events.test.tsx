@@ -194,6 +194,20 @@ describe('the event form', () => {
     await waitFor(() => expect(screen.queryByRole('presentation')).not.toBeInTheDocument());
   });
 
+  it('says so under the button when the server refuses the new event', async () => {
+    vi.spyOn(eventsApi, 'createEvent').mockRejectedValue(
+      new Error('Couldn’t create the event. Try again.'),
+    );
+    renderApp('/new');
+    await screen.findByText('Look');
+    typeInto('Event name', 'Porch hang');
+    submitForm();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t create the event. Try again.',
+    );
+    expect(window.location.pathname).toBe('/new');
+  });
+
   it('saves an edit', async () => {
     const update = vi.spyOn(eventsApi, 'updateEvent').mockResolvedValue();
     renderApp('/events/event-1/edit');
