@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		020ACEEA8C018A2B8A0CA637 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CA9E202A739DBF15833BBE60 /* Foundation.framework */; };
 		0C978541314BD4AF8E365DB1 /* GuestToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2A37745696099A7C030CE8 /* GuestToken.swift */; };
+		0F06C9F02BB175DDF79CB1EC /* BridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C6987E8D8BA7A82E1072C09 /* BridgeViewController.swift */; };
 		10B39B282BCA62D862617EE5 /* ReplyForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA8FB8BA80424D16C0CE2A83 /* ReplyForm.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4C500B404B6F8551A39BF332 /* InviteCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D8DB6F3BDC79BA66C824794 /* InviteCard.swift */; };
@@ -23,6 +24,7 @@
 		54C1C24EBE0E050CE8CBAA83 /* ClipApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5587A71B372B317902EF2F5 /* ClipApp.swift */; };
 		5D34A7CB3CACFCB6DAFF0658 /* InviteScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A7756C55A02F40FCB80CC74 /* InviteScreen.swift */; };
 		60E491AC00F5263D3307F923 /* InviteAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64C8EC41E6EABB06881978CD /* InviteAPI.swift */; };
+		7367B3DA35F5AFF0B0ED4E80 /* AppleSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECA1133A717EDE392F629D1C /* AppleSignInPlugin.swift */; };
 		8DC192F12211373042C5E7B4 /* Invite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11AEB78545B42EF9EA94D8AD /* Invite.swift */; };
 		8FC13DAF6755BD852C10182F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		92678C499A501B932062AAB9 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CA9E202A739DBF15833BBE60 /* Foundation.framework */; };
@@ -66,6 +68,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0C6987E8D8BA7A82E1072C09 /* BridgeViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BridgeViewController.swift; sourceTree = "<group>"; };
 		0D667EDAA6255B2BDC9C516D /* Clip.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Clip.entitlements; sourceTree = "<group>"; };
 		11AEB78545B42EF9EA94D8AD /* Invite.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Invite.swift; sourceTree = "<group>"; };
 		1A7756C55A02F40FCB80CC74 /* InviteScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InviteScreen.swift; sourceTree = "<group>"; };
@@ -94,6 +97,7 @@
 		DD96B9F061446450A707EAF5 /* InviteColors.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InviteColors.swift; sourceTree = "<group>"; };
 		E2D85CC02C77C61C0B18FAAD /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		E5FF3862A635164D7028A625 /* CalendarEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarEditor.swift; sourceTree = "<group>"; };
+		ECA1133A717EDE392F629D1C /* AppleSignInPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppleSignInPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -175,6 +179,8 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				ECA1133A717EDE392F629D1C /* AppleSignInPlugin.swift */,
+				0C6987E8D8BA7A82E1072C09 /* BridgeViewController.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -345,6 +351,8 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				7367B3DA35F5AFF0B0ED4E80 /* AppleSignInPlugin.swift in Sources */,
+				0F06C9F02BB175DDF79CB1EC /* BridgeViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

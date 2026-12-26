@@ -40,11 +40,11 @@ export default defineConfig({
     setupFiles: './src/setupTests.ts',
     testTimeout: 15_000,
     env: { TZ: 'America/Detroit' },
-    include: ['{src,shared,server,guest}/**/*.test.{ts,tsx}'],
+    include: ['{src,shared,server,guest,amplify}/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'istanbul',
       reporter: ['text', 'json', 'json-summary'],
-      include: ['{src,shared,server,guest}/**/*.{ts,tsx}'],
+      include: ['{src,shared,server,guest,amplify/auth}/**/*.{ts,tsx}'],
       exclude: [
         '**/*.test.{ts,tsx}',
         '**/*.d.ts',
@@ -52,6 +52,7 @@ export default defineConfig({
         '**/testing/**',
         '**/main.{ts,tsx}',
         '**/liveStore.ts',
+        '**/resource.ts',
       ],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },

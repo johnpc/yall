@@ -52,6 +52,20 @@ link to it.
 - Every screen that fetches uses `LoadState` for loading, error, empty and ready.
 - The page's script is allowed by hash in its content security policy. Don't let anything reformat that tag.
 
+## Sign in with Apple
+
+- One path for web and iOS: Apple hands the app an identity token, and `amplify/auth/apple/` (four
+  Cognito triggers in one function) checks it. Accounts are keyed by email address, so Apple and
+  email sign-in with the same address are one host.
+- iOS uses the system sheet through `ios/App/App/AppleSignInPlugin.swift`, registered in
+  `BridgeViewController`. The web uses Apple's popup. Android offers neither.
+- An email sign-up nobody confirmed can be claimed by whoever Apple vouches for; its old password is
+  replaced first, because anyone could have started it. Cognito refuses that first attempt, so
+  `apple/cognito.ts` answers twice.
+- The web button shows only when Amplify Hosting has `VITE_APPLE_SERVICES_ID`
+  (`com.johncorser.yall.signin`, domain `yall.jpc.io`, return URL `https://yall.jpc.io/`). It can't
+  work on localhost: Apple requires a registered https domain.
+
 ## Tests
 
 - **There is no such thing as a flaky test.** A test that fails without a code change has found a

@@ -18,6 +18,12 @@ Given('a new host signs up as {string}', async ({ page, world }, name: string) =
   await expect(page.getByText('Who’s coming over?')).toBeVisible();
 });
 
+When('a host continues with Apple', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue with Apple' }).click();
+  await expect(page.getByText('Who’s coming over?')).toBeVisible();
+});
+
 async function createEvent(
   page: Page,
   world: { slug: string },

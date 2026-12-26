@@ -1,12 +1,13 @@
 import { defineBackend } from '@aws-amplify/backend';
 import { Duration } from 'aws-cdk-lib';
-import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import { Policy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
+import { apple } from './auth/apple/resource';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { muse } from './functions/muse/resource';
 import { storage } from './storage/resource';
 
-const backend = defineBackend({ auth, data, muse, storage });
+const backend = defineBackend({ apple, auth, data, muse, storage });
 
 // Hosts open the app a few times a year; don't sign them out in between.
 const { cfnUserPoolClient } = backend.auth.resources.cfnResources;
@@ -18,6 +19,23 @@ cfnUserPoolClient.tokenValidityUnits = {
   accessToken: 'hours',
   idToken: 'hours',
 };
+
+// Sign in with Apple may finish a sign-up that never got its emailed code. A policy of its own:
+// in the function's default one, the pool and the function would each wait for the other.
+const { userPool } = backend.auth.resources;
+new Policy(backend.auth.stack, 'AppleClaimsAccounts', {
+  roles: [backend.apple.resources.lambda.role].filter((role) => role !== undefined),
+  statements: [
+    new PolicyStatement({
+      actions: [
+        'cognito-idp:AdminConfirmSignUp',
+        'cognito-idp:AdminSetUserPassword',
+        'cognito-idp:AdminUpdateUserAttributes',
+      ],
+      resources: [userPool.userPoolArn],
+    }),
+  ],
+});
 
 // The invite server's role: read events, and read and write replies. Nothing else.
 const { Event: events, Rsvp: rsvps } = backend.data.resources.tables;

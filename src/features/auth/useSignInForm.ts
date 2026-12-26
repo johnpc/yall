@@ -1,7 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { confirmReset, confirmSignUp, requestReset, signIn, signUp } from './authApi';
-import { SESSION_KEY } from './useSession';
+import { isReturning, useFinishSignIn } from './useSession';
 
 export type Mode = 'signUp' | 'confirm' | 'signIn' | 'forgot' | 'reset';
 
@@ -13,9 +13,7 @@ interface Fields {
 }
 
 const EMPTY: Fields = { name: '', email: '', password: '', code: '' };
-/** Set once anyone signs in on this device; from then on the form opens on sign-in, not sign-up. */
-const RETURNING_KEY = 'yall:returning';
-const firstMode = (): Mode => (localStorage.getItem(RETURNING_KEY) ? 'signIn' : 'signUp');
+const firstMode = (): Mode => (isReturning() ? 'signIn' : 'signUp');
 
 /** What submitting does in each mode, and the mode that follows. Null means signed in. */
 const STEPS: Record<Mode, (fields: Fields) => Promise<Mode | null>> = {
@@ -41,7 +39,7 @@ const STEPS: Record<Mode, (fields: Fields) => Promise<Mode | null>> = {
 };
 
 export function useSignInForm() {
-  const client = useQueryClient();
+  const finish = useFinishSignIn();
   const [mode, setMode] = useState<Mode>(firstMode);
   const [fields, setFields] = useState(EMPTY);
 
@@ -54,9 +52,8 @@ export function useSignInForm() {
         code: fields.code.trim(),
       }),
     onSuccess: async (next) => {
-      if (next) return setMode(next);
-      localStorage.setItem(RETURNING_KEY, '1');
-      await client.invalidateQueries({ queryKey: SESSION_KEY });
+      if (next) setMode(next);
+      else await finish();
     },
     // The form shows its own message beside the button.
     meta: { inline: true },

@@ -115,3 +115,7 @@ ion-textarea.field {
   --padding-end: 0.875rem;
   --highlight-color-focused: var(--ion-color-primary);
 }
+
+ion-input.field .helper-text {
+  color: var(--yall-muted);
+}

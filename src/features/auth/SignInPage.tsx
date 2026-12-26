@@ -1,5 +1,6 @@
 import { IonButton, IonContent, IonPage } from '@ionic/react';
 import { ThemeArt } from '../../components/ThemeArt';
+import { AppleButton } from './AppleButton';
 import { SignInFields } from './SignInFields';
 import { useSignInForm, type Mode } from './useSignInForm';
 import './SignInPage.css';
@@ -28,6 +29,8 @@ const COPY: Record<Mode, { title: string; hint: string; action: string }> = {
   },
 };
 
+const OFFERS_APPLE: Mode[] = ['signUp', 'signIn'];
+
 export function SignInPage() {
   const { mode, fields, change, switchTo, submit, isSending, error } = useSignInForm();
   const { title, hint, action } = COPY[mode];
@@ -45,6 +48,7 @@ export function SignInPage() {
           >
             <h1>{title}</h1>
             {hint && <p>{hint}</p>}
+            {OFFERS_APPLE.includes(mode) && <AppleButton />}
             <SignInFields mode={mode} fields={fields} change={change} />
             {error && <p role="alert">{error}</p>}
             <IonButton type="submit" expand="block" disabled={isSending}>

@@ -42,3 +42,8 @@ Feature: Hosting an event
     When the event ends
     Then their events list "Porch hang" under "Past"
     And the event page says it's over and offers no invite
+
+  Scenario: A host signs in with Apple
+    When a host continues with Apple
+    And they create "Pie night" at "Our kitchen" with the "Supper" look
+    Then the invite link opens "Pie night" hosted by "June Appleseed"

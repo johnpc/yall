@@ -1,7 +1,8 @@
 import { text } from 'node:stream/consumers';
 import type { Plugin } from 'vite';
 
-const FAKES = /\/src\/features\/(events\/eventsApi|events\/museApi|auth\/authApi)\.ts$/;
+const FAKES =
+  /\/src\/features\/(events\/eventsApi|events\/museApi|auth\/authApi|auth\/appleApi)\.ts$/;
 
 /** Swaps the two modules that talk to AWS for in-memory ones, and serves their data at /fake. */
 export function fakeBackend(): Plugin {

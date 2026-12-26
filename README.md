@@ -34,6 +34,7 @@ yall.jpc.io (Amplify Hosting)
 - **Invite pages** are rendered whole on the server and cached at the edge for 30 seconds. Styles, artwork and script are inlined. The script then fetches live replies, and reloads the page once if the host has edited the event since it was cached.
 - **Preview images** are drawn on request. The event's version is in the address, so an edit gets a new image and everything else is cached for good.
 - **Privacy:** guests have no database access. The server reads and writes for them, with a role that can reach two tables and nothing else. A guest's own reply is found by a secret only their device holds; the database stores its hash. Hosts reach only their own events and replies.
+- **Sign-in** is with Apple (the system sheet on iOS, a popup on the web) or email and password. Either way it's the same account.
 - **The host app** is Ionic React. It loads every event with its replies in one request, keeps the last copy on the device so it opens instantly, and applies changes before the server confirms them.
 
 ## Run it
