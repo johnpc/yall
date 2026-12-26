@@ -28,9 +28,8 @@ export const handler = async ({
     need('LINK_TABLE'),
     key,
   );
-  if (fieldName === 'unlinkApple') await links.unlink(identity.sub);
-  else if (fieldName === 'linkApple' && args.code && isClient(args.client))
-    await links.link(identity.sub, args.client, args.code);
-  else throw new Error(`Nothing to do for ${fieldName}`);
+  if (fieldName !== 'linkApple' || !args.code || !isClient(args.client))
+    throw new Error(`Nothing to do for ${fieldName}`);
+  await links.link(identity.sub, args.client, args.code);
   return true;
 };

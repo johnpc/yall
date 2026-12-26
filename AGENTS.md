@@ -57,6 +57,12 @@ link to it.
 - **Guests are remembered by cookie** (`server/guestIdentity.ts`): name and token, HttpOnly, renewed on
   each visit. The page also keeps the token in localStorage, but Safari erases that after a week away,
   so never rely on it alone. Cookies are set only on `/api`: `/e/` pages are cached for everyone.
+- **Deleting an account happens on the server**, in one call: the `deleteAccount` mutation runs
+  `amplify/functions/erase-account/`, which removes the host's grants (connected apps first, so none
+  can add an event meanwhile), events, banners, replies and guest lists through the owner indexes,
+  unlinks Apple, and deletes the Cognito user last, so a failure part-way leaves an account that can
+  try again. The client only calls it and forgets its tokens. The fake does the same with
+  `eraseHost`.
 - Server state is react-query. Writes go through `useListMutation`: applied on tap, rolled back on failure, never followed by a refetch.
 - Every screen that fetches uses `LoadState` for loading, error, empty and ready.
 - The page's script is allowed by hash in its content security policy. Don't let anything reformat that tag.
@@ -72,10 +78,10 @@ link to it.
   replaced first, because anyone could have started it. Cognito refuses that first attempt, so
   `apple/cognito.ts` answers twice.
 - **Deleting an account unlinks it from Apple**, which App Review requires. Signing in sends Apple's
-  one-time code to `linkApple`, which keeps a refresh token in the `AppleLinks` table;
-  `deleteAccount` calls `unlinkApple`, which revokes it (`amplify/functions/apple-links/`). Hosts who
-  last signed in before December 26, 2026 have no token until they sign in with Apple again.
-  Signed with `APPLE_SIGN_IN_KEY`, an Amplify secret each sandbox needs too.
+  one-time code to `linkApple`, which keeps a refresh token in the `AppleLinks` table
+  (`amplify/functions/apple-links/`); `erase-account` revokes it. Hosts who last signed in before
+  December 26, 2026 have no token until they sign in with Apple again. Signed with
+  `APPLE_SIGN_IN_KEY`, an Amplify secret each sandbox and both functions need.
 - The web button shows only when Amplify Hosting has `VITE_APPLE_SERVICES_ID`
   (`com.johncorser.yall.signin`, domain `yall.jpc.io`, return URL `https://yall.jpc.io/`). It can't
   work on localhost: Apple requires a registered https domain.

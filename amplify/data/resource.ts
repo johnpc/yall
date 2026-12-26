@@ -1,5 +1,6 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
 import { appleLinks } from '../functions/apple-links/resource';
+import { eraseAccount } from '../functions/erase-account/resource';
 import { muse } from '../functions/muse/resource';
 
 /**
@@ -91,11 +92,11 @@ const schema = a.schema({
     .handler(a.handler.function(appleLinks))
     .authorization((allow) => [allow.authenticated()]),
 
-  /** Before deleting an account: removes yall from the host's Apple Account. */
-  unlinkApple: a
+  /** Deletes the signed-in host's account and everything in it (functions/erase-account). */
+  deleteAccount: a
     .mutation()
     .returns(a.boolean())
-    .handler(a.handler.function(appleLinks))
+    .handler(a.handler.function(eraseAccount))
     .authorization((allow) => [allow.authenticated()]),
 
   /** The muse draws a banner and answers with its key. Signed-in hosts only. */

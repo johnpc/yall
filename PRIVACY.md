@@ -26,7 +26,8 @@ December 26, 2026.
   names and notes included, and create, change and cancel events, until you disconnect it in Settings.
   What it reads is then covered by Anthropic's privacy policy. yall stores only hashes of its keys.
 - **Deleting**: deleting an event deletes it and every reply to it. Settings → Delete account removes
-  every event, every reply to them and your sign-in, at once, from the app.
+  every event, every reply to them, your guest lists, your banners, connected apps, the Apple link
+  if you used one, and your sign-in, at once, on the server.
 
 ## Guests (people who open an invite link)
 

@@ -1,6 +1,5 @@
 import * as cognito from 'aws-amplify/auth';
-import '../../lib/backend';
-import { unlinkApple } from './apple/links';
+import { backend } from '../../lib/backend';
 
 export interface Host {
   /** How AppSync records ownership: `<sub>::<username>`. */
@@ -84,8 +83,12 @@ export async function signOut(): Promise<void> {
   await friendly(cognito.signOut());
 }
 
-/** Removes the sign-in itself, and yall from their Apple Account if they used it. The caller deletes the host's events first. */
+/**
+ * The server erases everything at once: events, replies, guest lists, banners, connected apps,
+ * the Apple link, and the sign-in itself. This device then forgets the dead tokens.
+ */
 export async function deleteAccount(): Promise<void> {
-  await unlinkApple();
-  await friendly(cognito.deleteUser());
+  const { errors } = await backend.mutations.deleteAccount();
+  if (errors?.length) throw new Error('That didn’t work. Try again in a minute.');
+  await cognito.signOut().catch(() => undefined);
 }

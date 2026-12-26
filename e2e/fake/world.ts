@@ -16,7 +16,8 @@ export type FakeCall =
   | { op: 'removeReply'; owner: string; eventId: string; id: string }
   | { op: 'listGuests'; owner: string }
   | { op: 'addGuest'; owner: string; guest: HostGuest }
-  | { op: 'removeGuest'; owner: string; eventId: string; id: string };
+  | { op: 'removeGuest'; owner: string; eventId: string; id: string }
+  | { op: 'eraseHost'; owner: string };
 
 /** Stands in for checking Cognito's signature: the token is the host, spelled out. */
 const verifyHost: VerifyHost = async (token) => {
@@ -29,9 +30,15 @@ const verifyHost: VerifyHost = async (token) => {
  * only DynamoDB and AppSync are pretend. Hosts reach their own rows only, as in production.
  */
 export function createWorld() {
-  const { db, events, rsvps, guests } = fakeTables();
+  const { db, events, rsvps, guests, grants } = fakeTables();
   const mine = <Row extends { owner: string }>(rows: Map<string, Row>, owner: string) =>
     [...rows.values()].filter((row) => row.owner === owner);
+
+  /** What erase-account does: every row of the host's, in every table. */
+  const eraseHost = (owner: string) => {
+    for (const table of [events, rsvps, guests, grants] as Map<string, { owner?: string }>[])
+      for (const [key, row] of table) if (row.owner === owner) table.delete(key);
+  };
 
   /** The host's guest lists, after the call did its work. */
   const answerGuests = (call: FakeCall): { guests: HostGuest[] } => {
@@ -61,6 +68,7 @@ export function createWorld() {
   const answer = (call: FakeCall): HostEvent[] | { guests: HostGuest[] } => {
     if (call.op === 'listGuests' || call.op === 'addGuest' || call.op === 'removeGuest')
       return answerGuests(call);
+    if (call.op === 'eraseHost') eraseHost(call.owner);
     const stamp = new Date().toISOString();
     const owned = 'id' in call ? events.get(call.id)?.owner === call.owner : true;
     if (call.op === 'create') {

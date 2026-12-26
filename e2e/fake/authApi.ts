@@ -29,4 +29,13 @@ export async function signIn(email: string): Promise<boolean> {
 export const requestReset = async () => undefined;
 export const confirmReset = async () => undefined;
 export const signOut = async () => localStorage.removeItem(KEY);
-export const deleteAccount = async () => localStorage.removeItem(KEY);
+/** The fake server erases the host's rows, as erase-account does; this device forgets them. */
+export async function deleteAccount(): Promise<void> {
+  const host = await fetchHost();
+  if (host)
+    await fetch('/fake', {
+      method: 'POST',
+      body: JSON.stringify({ op: 'eraseHost', owner: host.owner }),
+    });
+  localStorage.removeItem(KEY);
+}

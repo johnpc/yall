@@ -4,10 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
 import * as connectApi from '../connect/connectApi';
 import * as eventsApi from '../events/eventsApi';
-import { sampleEvent } from '../../testing/sampleEvent';
 
-const unlinkApple = vi.hoisted(() => vi.fn());
-vi.mock('../../lib/backend', () => ({ backend: { mutations: { unlinkApple } } }));
+const deleteAccount = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/backend', () => ({ backend: { mutations: { deleteAccount } } }));
 vi.mock('aws-amplify/auth');
 vi.mock('../../lib/useConfirm', () => ({
   useConfirm: () => (question: { onConfirm: () => void }) => question.onConfirm(),
@@ -117,22 +116,28 @@ it('remembers the device once someone signs in', async () => {
   expect(localStorage.getItem('yall:returning')).toBe('1');
 });
 
-it('deletes the account from settings: connected apps, every event, the Apple link, then the sign-in', async () => {
+it('deletes the account from settings: the server erases it all, then this device forgets it', async () => {
   beSignedIn();
-  vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([sampleEvent()]);
-  const remove = vi.spyOn(eventsApi, 'deleteEvent').mockResolvedValue();
-  // Apple being down must not keep someone's account alive.
-  unlinkApple.mockResolvedValue({ data: null, errors: [{ message: 'down' }] });
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const disconnect = vi.spyOn(connectApi, 'disconnectAll').mockResolvedValue();
+  deleteAccount.mockResolvedValue({ data: true });
+  // The sign-in is already gone, so Cognito may refuse the sign-out; the device forgets it anyway.
+  auth.signOut.mockRejectedValue(new Error('NotAuthorizedException'));
   renderApp('/settings');
   fireEvent.click(await screen.findByText('Delete account', { selector: 'ion-button' }));
-  await waitFor(() => expect(auth.deleteUser).toHaveBeenCalled());
-  expect(remove).toHaveBeenCalledWith(expect.objectContaining({ id: 'event-1' }));
-  const order = [disconnect, remove, unlinkApple, auth.deleteUser].map(
-    (call) => call.mock.invocationCallOrder[0] ?? 0,
+  await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
+  expect(deleteAccount).toHaveBeenCalledTimes(1);
+  expect(deleteAccount.mock.invocationCallOrder[0]).toBeLessThan(
+    auth.signOut.mock.invocationCallOrder[0] ?? 0,
   );
-  expect(order).toEqual([...order].sort((a, b) => a - b));
+});
+
+it('keeps the host signed in when the server could not erase the account', async () => {
+  beSignedIn();
+  deleteAccount.mockResolvedValue({ data: null, errors: [{ message: 'down' }] });
+  renderApp('/settings');
+  fireEvent.click(await screen.findByText('Delete account', { selector: 'ion-button' }));
+  await waitFor(() => expect(deleteAccount).toHaveBeenCalled());
+  expect(await screen.findByText('That didn’t work. Try again in a minute.')).toBeInTheDocument();
+  expect(auth.signOut).not.toHaveBeenCalled();
 });
 
 it('signs out from settings', async () => {

@@ -18,8 +18,16 @@ import './SettingsPage.css';
 const LABELS = { system: 'System', light: 'Light', dark: 'Dark' } as const;
 
 export function SettingsPage() {
-  const { appearance, appearances, chooseAppearance, email, signOut, deleteAccount, isErasing } =
-    useSettings();
+  const {
+    appearance,
+    appearances,
+    chooseAppearance,
+    email,
+    signOut,
+    deleteAccount,
+    isErasing,
+    eraseError,
+  } = useSettings();
   return (
     <IonPage>
       <IonHeader className="ion-no-border">
@@ -56,11 +64,16 @@ export function SettingsPage() {
           <section>
             <h2>Delete account</h2>
             <p className="muted">
-              Deletes every event you made, every reply to them, and your sign-in.
+              Deletes every event you made, every reply to them, your guest lists, and your sign-in.
             </p>
             <IonButton fill="clear" color="danger" disabled={isErasing} onClick={deleteAccount}>
               Delete account
             </IonButton>
+            {eraseError && (
+              <p className="muted" role="alert">
+                {eraseError}
+              </p>
+            )}
           </section>
         </div>
       </IonContent>

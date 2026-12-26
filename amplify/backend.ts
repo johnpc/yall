@@ -6,10 +6,11 @@ import { apple } from './auth/apple/resource';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { appleLinks } from './functions/apple-links/resource';
+import { eraseAccount } from './functions/erase-account/resource';
 import { muse } from './functions/muse/resource';
 import { storage } from './storage/resource';
 
-const backend = defineBackend({ apple, appleLinks, auth, data, muse, storage });
+const backend = defineBackend({ apple, appleLinks, auth, data, eraseAccount, muse, storage });
 
 // Hosts open the app a few times a year; don't sign them out in between.
 const { cfnUserPoolClient } = backend.auth.resources.cfnResources;
@@ -92,10 +93,46 @@ links.grant(
 );
 backend.appleLinks.addEnvironment('LINK_TABLE', links.tableName);
 
+// Deleting an account: one function removes every row of the host's, their banners, the Apple
+// link and the sign-in. Hosts' own rows only: every query goes through an index keyed by owner.
+const eraser = backend.eraseAccount.resources.lambda;
+for (const [table, index] of [
+  [events, 'eventsByOwnerAndStartsAt'],
+  [rsvps, 'rsvpsByOwner'],
+  [guests, 'guestsByOwner'],
+  [grants, 'byOwner'],
+] as const) {
+  table.grant(eraser, 'dynamodb:DeleteItem');
+  eraser.addToRolePolicy(
+    new PolicyStatement({
+      actions: ['dynamodb:Query'],
+      resources: [`${table.tableArn}/index/${index}`],
+    }),
+  );
+}
+links.grant(eraser, 'dynamodb:DeleteItem', 'dynamodb:Query');
+eraser.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['cognito-idp:AdminDeleteUser'],
+    resources: [userPool.userPoolArn],
+  }),
+);
+for (const [name, value] of Object.entries({
+  EVENT_TABLE: events.tableName,
+  RSVP_TABLE: rsvps.tableName,
+  GUEST_TABLE: guests.tableName,
+  GRANT_TABLE: grants.tableName,
+  LINK_TABLE: links.tableName,
+  USER_POOL_ID: userPool.userPoolId,
+}))
+  backend.eraseAccount.addEnvironment(name, value);
+
 // Banners: the muse draws into the bucket, the server reads them out for /b/.
 const banners = backend.storage.resources.bucket;
 banners.grantPut(backend.muse.resources.lambda);
 banners.grantRead(server);
+banners.grantDelete(eraser);
+backend.eraseAccount.addEnvironment('BANNER_BUCKET', banners.bucketName);
 backend.muse.addEnvironment('BANNER_BUCKET', banners.bucketName);
 // Claude on Bedrock, through the cross-region profile and the models it fronts.
 backend.muse.resources.lambda.addToRolePolicy(

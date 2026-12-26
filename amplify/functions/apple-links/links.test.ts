@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import {
   DeleteCommand,
   DynamoDBDocumentClient,
@@ -8,6 +9,7 @@ import {
 import { decodeJwt, decodeProtectedHeader, exportPKCS8, generateKeyPair } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handler } from './handler';
+import { createLinks } from './links';
 
 const { privateKey } = await generateKeyPair('ES256', { extractable: true });
 const pem = await exportPKCS8(privateKey);
@@ -21,6 +23,13 @@ const sent = (index = 0) => {
 };
 const call = (fieldName: string, args = {}, sub = 'june') =>
   handler({ fieldName, arguments: args, identity: { sub } });
+/** What erase-account does with a leaving host. */
+const unlink = (host = 'june') =>
+  createLinks(DynamoDBDocumentClient.from(new DynamoDBClient()), 'links', {
+    teamId: 'TEAM',
+    keyId: 'KEY',
+    privateKey: pem,
+  }).unlink(host);
 
 beforeEach(() => {
   rows.clear();
@@ -112,7 +121,7 @@ describe('unlinking', () => {
     link('june', 'app');
     link('june', 'web');
     link('ned', 'app');
-    await call('unlinkApple');
+    await unlink();
     expect(
       [sent(0), sent(1)].map(({ url, form }) => [url, form.client_id, form.token]).sort(),
     ).toEqual([
@@ -125,7 +134,7 @@ describe('unlinking', () => {
   it('tries again when Apple stumbles', async () => {
     link('june', 'app');
     fetch.mockRejectedValueOnce(new Error('timeout'));
-    await call('unlinkApple');
+    await unlink();
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(rows.size).toBe(0);
   });
@@ -133,14 +142,14 @@ describe('unlinking', () => {
   it('forgets the token even if Apple never answers, without logging it', async () => {
     link('june', 'app');
     fetch.mockRejectedValue(new Error('down'));
-    await call('unlinkApple');
+    await unlink();
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(rows.size).toBe(0);
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('june-app');
   });
 
   it('does nothing for a host who never used Apple', async () => {
-    expect(await call('unlinkApple')).toBe(true);
+    await unlink();
     expect(fetch).not.toHaveBeenCalled();
   });
 });

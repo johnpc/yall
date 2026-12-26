@@ -2,7 +2,8 @@ import { defineFunction, secret } from '@aws-amplify/backend';
 
 /**
  * Remembers that a host linked yall to their Apple Account, so deleting their yall account can
- * unlink it. Reached only through the two signed-in mutations in the data schema.
+ * unlink it (functions/erase-account does that). Reached only through the signed-in `linkApple`
+ * mutation.
  */
 export const appleLinks = defineFunction({
   name: 'apple-links',
