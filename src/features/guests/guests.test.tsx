@@ -7,6 +7,12 @@ import * as eventsApi from '../events/eventsApi';
 import * as guestsApi from './guestsApi';
 
 vi.mock('../../lib/backend', () => ({ backend: {} }));
+const { native, pick } = vi.hoisted(() => ({ native: vi.fn(() => false), pick: vi.fn() }));
+vi.mock('@capacitor/core', async (actual) => ({
+  ...(await actual<typeof import('@capacitor/core')>()),
+  Capacitor: { isNativePlatform: native },
+  registerPlugin: () => ({ pick }),
+}));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('../../lib/toast', () => ({ showToast: toast }));
 
@@ -76,6 +82,31 @@ describe('the guest list', () => {
       expect(add).toHaveBeenCalledTimes(2);
     } finally {
       Object.assign(navigator, { contacts: undefined });
+    }
+  });
+
+  it('uses the iOS app’s picker, and takes a no for an answer', async () => {
+    const add = vi
+      .spyOn(guestsApi, 'addGuest')
+      .mockImplementation(async (eventId, name, phone) => ({
+        eventId,
+        id: 'keynew000002',
+        name,
+        phone,
+      }));
+    native.mockReturnValue(true);
+    pick.mockResolvedValueOnce({ contacts: [{ name: 'Ola Diaz', phone: '989-555-0104' }] });
+    try {
+      renderApp('/events/event-1');
+      await screen.findByText('Sam Lee');
+      await tap('From contacts');
+      await waitFor(() => expect(add).toHaveBeenCalledWith('event-1', 'Ola Diaz', '989-555-0104'));
+      pick.mockRejectedValueOnce(new Error('closed'));
+      await tap('From contacts');
+      await new Promise((settle) => setTimeout(settle, 20));
+      expect(add).toHaveBeenCalledTimes(1);
+    } finally {
+      native.mockReturnValue(false);
     }
   });
 

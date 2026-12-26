@@ -59,7 +59,10 @@ link to it.
   the Clip send it as `x-guest-key`; the server fills the name in and stamps the reply's `guestId`.
   `shared/roster.ts` decides where each invited guest stands (link first, then name), who to nudge
   and who to remind. Texts open Messages through `sms:` links (`shared/sms.ts`): yall never sends a
-  message itself. On a computer the message is copied instead.
+  message itself. On a computer the message is copied instead. "From contacts" is the system
+  picker in the iOS app (`ios/App/App/ContactPickerPlugin.swift`, `CNContactPickerViewController`,
+  multi-select, no Contacts permission: the app sees only what the host taps) and the Contact
+  Picker API in Chrome on Android; elsewhere the button is hidden (`src/features/guests/contacts.ts`).
 - The invite script's reply sheet reports refusals by key (`MESSAGES` in `guest/replies.ts`). A
   refusal in `CLOSES_INVITE` means the page is out of date, so the sheet asks for a live refresh.
 - **Guests are remembered by cookie** (`server/guestIdentity.ts`): name and token, HttpOnly, renewed on

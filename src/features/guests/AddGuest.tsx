@@ -4,7 +4,7 @@ import { Field } from '../../components/Field';
 import { useAddGuest } from './useGuests';
 import { hasContacts, pickContacts } from './contacts';
 
-/** Name and number, by hand or from the address book where the browser offers one. */
+/** Name and number, by hand or from the address book (the iOS app's picker, or Chrome's on Android). */
 export function AddGuest({ eventId }: { eventId: string }) {
   const add = useAddGuest();
   const [name, setName] = useState('');

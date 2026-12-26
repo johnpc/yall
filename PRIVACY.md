@@ -15,7 +15,9 @@ December 26, 2026.
   the look you pick, a banner if you ask the muse to draw one, and afterwards a note and a link for
   your guests. Stored in Amazon DynamoDB (and Amazon S3 for banners) under your account.
 - **Guest list**: the names and phone numbers you add to an event's guest list, typed or picked from
-  your contacts, stored with the event under your account and deleted with it. yall never sends
+  your contacts, stored with the event under your account and deleted with it. Picking uses the
+  system's contact picker, so yall never reads your address book and asks for no Contacts
+  permission: it receives only the name and first number of each person you tap. yall never sends
   texts: "Text", "Nudge" and "Remind" open your own Messages app with the message filled in, and
   only you decide whether to send it.
 - **The muse**: when you tap "Write the details" or "Draw a banner", the event's title, time, place,
