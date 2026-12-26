@@ -221,7 +221,8 @@ Then(
 When('they make the next one', async ({ page, world }) => {
   world.first = world.slug;
   await page.getByText('Make the next one').click();
-  await expect(page.getByText('The next one')).toBeVisible();
+  // Exact: "Make the next one" on the page behind contains these words too.
+  await expect(shown(page).getByText('The next one', { exact: true })).toBeVisible();
   await page.locator('form').getByText('Create event').click();
   const link = shown(page).getByRole('link', { name: 'See it as a guest' });
   await expect(link).toBeVisible();
