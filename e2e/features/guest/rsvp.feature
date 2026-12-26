@@ -20,6 +20,14 @@ Feature: Replying to an invite
     Then the invite says "You can’t go. Change it any time."
     And the guest list is empty
 
+  Scenario: A guest never types their name twice
+    When a guest opens the invite
+    And they reply "Going" as "Rae Kim" with a party of 1
+    And their browser clears the page's storage
+    And another host invites them to "Lake day"
+    Then replying "Maybe" needs no typing, and says "You’re a maybe. Change it any time."
+    And the reply is from "Rae Kim"
+
   Scenario: A friend they're bringing replies too
     When a guest opens the invite
     And they reply "Going" as "Rae Kim" bringing "Sam Lee"

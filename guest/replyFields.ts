@@ -30,6 +30,12 @@ export function showReply(reply: Rsvp): void {
   find<HTMLTextAreaElement>('[name=note]').value = reply.note;
 }
 
+/** Fills in the name they replied with last time, on any invite, unless they're typing one. */
+export function showName(name: string): void {
+  const input = find<HTMLInputElement>('[name=name]');
+  if (!input.value) input.value = name;
+}
+
 /** What the guest typed. Someone who can't come counts as one, and brings no one. */
 export function readReply(form: HTMLFormElement, status: RsvpStatus): Rsvp {
   const data = new FormData(form);

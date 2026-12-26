@@ -183,7 +183,7 @@ it('claims invites for the App Clip but never the host app', async () => {
 describe('the API', () => {
   const reply = { name: 'Ana', status: 'going', partySize: 2, note: '' };
   const send = (app: ReturnType<typeof createApp>, body: string, token = TOKEN) =>
-    app.request(`/api/invites/${invite.slug}/rsvp`, {
+    app.request(`https://yall.jpc.io/api/invites/${invite.slug}/rsvp`, {
       method: 'POST',
       body,
       headers: { 'x-guest-token': token },
@@ -194,7 +194,9 @@ describe('the API', () => {
     expect((await send(app, JSON.stringify(reply))).status).toBe(200);
     const read = async (token: string) =>
       (
-        await app.request(`/api/invites/${invite.slug}`, { headers: { 'x-guest-token': token } })
+        await app.request(`https://yall.jpc.io/api/invites/${invite.slug}`, {
+          headers: { 'x-guest-token': token },
+        })
       ).json();
     expect(await read(TOKEN)).toMatchObject({
       reply,
@@ -202,6 +204,28 @@ describe('the API', () => {
       palette: { bg: '#c8371f' },
     });
     expect(await read('b'.repeat(64))).toMatchObject({ reply: null });
+  });
+
+  it('remembers a guest across invites by cookie, even with nothing saved in the page', async () => {
+    const app = appFor();
+    const sent = await send(app, JSON.stringify(reply));
+    const cookies = sent.headers.getSetCookie();
+    for (const cookie of cookies) {
+      for (const part of ['Max-Age=34560000', 'Path=/api', 'HttpOnly', 'Secure', 'SameSite=Lax']) {
+        expect(cookie.split('; ')).toContain(part);
+      }
+    }
+    const cookie = cookies.map((line) => line.split(';')[0]).join('; ');
+    const back = await app.request(`https://yall.jpc.io/api/invites/${invite.slug}`, {
+      headers: { cookie },
+    });
+    expect(await back.json()).toMatchObject({ guest: { token: TOKEN, name: 'Ana' }, reply });
+  });
+
+  it('starts strangers with no identity and no cookie', async () => {
+    const response = await get(`/api/invites/${invite.slug}`);
+    expect(await response.json()).toMatchObject({ guest: null, reply: null });
+    expect(response.headers.getSetCookie()).toEqual([]);
   });
 
   it('refuses malformed replies and tokens', async () => {

@@ -11,4 +11,10 @@ enum GuestToken {
         defaults.set(token, forKey: key)
         return token
     }
+
+    /// What this guest last replied as, on any invite, so they type it once.
+    static var name: String {
+        get { UserDefaults.standard.string(forKey: "guestName") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "guestName") }
+    }
 }

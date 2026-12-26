@@ -12,9 +12,10 @@ const HEADINGS: Record<RsvpStatus, string> = {
 
 /**
  * Wires the Going / Maybe / Can't go buttons to the short form behind them.
+ * A reply waits for `ready`: by then the page knows whether it has met this guest before.
  * `onChange` runs after any answer from the server that changes what the page should show.
  */
-export function setUpReplies(slug: string, token: string, onChange: () => void): void {
+export function setUpReplies(slug: string, ready: Promise<void>, onChange: () => void): void {
   const sheet = find<HTMLDialogElement>('#sheet');
   const form = find<HTMLFormElement>('#reply-form');
   const send = find<HTMLButtonElement>('#send');
@@ -39,7 +40,8 @@ export function setUpReplies(slug: string, token: string, onChange: () => void):
   const submit = async () => {
     const reply = readReply(form, status);
     sending(true);
-    const problem = await sendReply(slug, token, reply);
+    await ready;
+    const problem = await sendReply(slug, reply);
     sending(false);
     error.textContent = problem ? (MESSAGES[problem] ?? '') : '';
     if (problem) {

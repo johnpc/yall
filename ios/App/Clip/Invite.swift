@@ -33,7 +33,7 @@ struct Reply: Codable, Equatable {
 
     enum CodingKeys: CodingKey { case name, status, partySize, note, guests }
 
-    init() {}
+    init(name: String = "") { self.name = name }
 
     init(name: String, status: ReplyStatus, partySize: Int, note: String, guests: [String]) {
         self.name = name; self.status = status; self.partySize = partySize; self.note = note; self.guests = guests

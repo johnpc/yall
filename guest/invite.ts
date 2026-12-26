@@ -1,7 +1,7 @@
 import { describePhase, eventPhase, isOpen } from '../shared/phase';
 import { showGuests } from './guestList';
-import { fetchLive, guestToken, type Live } from './replies';
-import { showReply } from './replyFields';
+import { fetchLive, saveToken, savedToken, type Live } from './replies';
+import { showName, showReply } from './replyFields';
 import { setUpReplies } from './replySheet';
 
 /** The edge may hand out a page from before the host's last edit: reload it, once. */
@@ -33,17 +33,22 @@ function show(live: Live): void {
   const guests = byId('guests');
   if (guests) showGuests(guests, live.invite);
   const open = showPhase(live, new Date());
-  if (live.reply && open && byId('bar')) showReply(live.reply);
+  if (!open || !byId('bar')) return;
+  if (live.reply) showReply(live.reply);
+  else showName(live.guest.name);
 }
 
 /** Brings the cached page to life: who's going, this guest's own reply, and whether it's still on. */
 export async function startInvite(): Promise<void> {
   const slug = document.body.dataset.slug ?? '';
-  const token = guestToken(localStorage);
   const refresh = async () => {
-    const live = await fetchLive(slug, token).catch(() => null);
-    if (live) show(live);
+    const live = await fetchLive(slug).catch(() => null);
+    if (!live) return;
+    // Safari cleared this page's storage; the server's cookie still knows the guest.
+    if (live.guest.token && !savedToken()) saveToken(live.guest.token);
+    show(live);
   };
-  if (byId('bar')) setUpReplies(slug, token, () => void refresh());
-  await refresh();
+  const ready = refresh();
+  if (byId('bar')) setUpReplies(slug, ready, () => void refresh());
+  await ready;
 }

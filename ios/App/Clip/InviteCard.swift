@@ -23,7 +23,7 @@ struct InviteCard: View {
         .safeAreaInset(edge: .bottom) {
             if invite.takesReplies {
                 ReplyBar(reply: model.reply, colors: colors) { status in
-                    draft = model.reply ?? Reply()
+                    draft = model.reply ?? Reply(name: GuestToken.name)
                     draft?.status = status
                 }
             }

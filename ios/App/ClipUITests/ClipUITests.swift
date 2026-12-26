@@ -41,6 +41,23 @@ final class ClipUITests: XCTestCase {
         app.screenshot()
     }
 
+    /// A second invite from another host: the name typed on the first one is already there.
+    /// Run after `testGuestRepliesGoingWithAFriend`, with TEST_RUNNER_CLIP_URL_2 set.
+    func testRemembersTheGuestOnAnotherInvite() throws {
+        let link = ProcessInfo.processInfo.environment["CLIP_URL_2"] ?? ""
+        try XCTSkipIf(link.isEmpty, "CLIP_URL_2 not set")
+        let app = XCUIApplication(bundleIdentifier: "com.johncorser.yall.Clip")
+        app.launchEnvironment["_XCAppClipURL"] = link
+        app.launch()
+        XCTAssertTrue(app.buttons["Maybe"].waitForExistence(timeout: 30))
+        app.buttons["Maybe"].tap()
+        let name = app.textFields["Your name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        XCTAssertEqual(name.value as? String, "Rae Kim")
+        app.buttons["Send reply"].tap()
+        XCTAssertTrue(app.staticTexts["You’re a maybe. Change it any time."].waitForExistence(timeout: 15))
+    }
+
     private func pause(_ seconds: TimeInterval) {
         RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds))
     }

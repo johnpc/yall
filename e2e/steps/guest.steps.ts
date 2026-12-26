@@ -106,3 +106,22 @@ Then(
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width, height]);
   },
 );
+
+When("their browser clears the page's storage", async ({ page }) => {
+  await page.evaluate(() => localStorage.clear());
+});
+When('another host invites them to {string}', async ({ page, request, world }, title: string) => {
+  Object.assign(world, await throwEvent(request, title, 'Somewhere else'));
+  await openInvite(page, world.slug);
+});
+Then(
+  'replying {string} needs no typing, and says {string}',
+  async ({ page }, answer: string, text: string) => {
+    await button(page, answer).click();
+    await button(page, 'Send reply').click();
+    await expect(page.getByRole('status')).toHaveText(text);
+  },
+);
+Then('the reply is from {string}', async ({ page }, name: string) => {
+  await expect(page.locator('[name=name]')).toHaveValue(name);
+});

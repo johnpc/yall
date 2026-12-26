@@ -3,14 +3,18 @@ import { isJsonObject, readString, type Json } from '../shared/json';
 
 const TOKEN_KEY = 'yall:guest';
 
-/** This device's secret: it finds and edits this guest's replies, and nothing else. */
-export function guestToken(storage: Storage): string {
-  const saved = storage.getItem(TOKEN_KEY);
+/** This device's secret, if this browser still has it. */
+export const savedToken = (): string | null => localStorage.getItem(TOKEN_KEY);
+export const saveToken = (token: string): void => localStorage.setItem(TOKEN_KEY, token);
+
+/** The secret that finds and edits this guest's replies, and nothing else. Made on first use. */
+export function guestToken(): string {
+  const saved = savedToken();
   if (saved) return saved;
   const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
-  storage.setItem(TOKEN_KEY, token);
+  saveToken(token);
   return token;
 }
 
@@ -30,22 +34,30 @@ export const CLOSES_INVITE = new Set(['event_canceled', 'event_over']);
 export interface Live {
   invite: Invite;
   reply: Rsvp | null;
+  /** Who the server remembers from this browser's cookies; empty for someone new. */
+  guest: { token: string; name: string };
 }
 
-export async function fetchLive(slug: string, token: string): Promise<Live | null> {
-  const response = await fetch(`/api/invites/${slug}`, { headers: { 'x-guest-token': token } });
+export async function fetchLive(slug: string): Promise<Live | null> {
+  const token = savedToken();
+  const response = await fetch(`/api/invites/${slug}`, {
+    headers: token ? { 'x-guest-token': token } : {},
+  });
   if (!response.ok) return null;
   const body: Json = await response.json();
   const invite = isJsonObject(body) ? parseInvite(body.invite ?? null) : null;
-  return invite && isJsonObject(body) ? { invite, reply: parseRsvp(body.reply ?? null) } : null;
+  if (!invite || !isJsonObject(body)) return null;
+  const known = isJsonObject(body.guest) ? body.guest : {};
+  const guest = { token: readString(known, 'token'), name: readString(known, 'name') };
+  return { invite, reply: parseRsvp(body.reply ?? null), guest };
 }
 
 /** Sends a reply; resolves to a key of MESSAGES when it didn't go through. */
-export async function sendReply(slug: string, token: string, reply: Rsvp): Promise<string | null> {
+export async function sendReply(slug: string, reply: Rsvp): Promise<string | null> {
   try {
     const response = await fetch(`/api/invites/${slug}/rsvp`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-guest-token': token },
+      headers: { 'content-type': 'application/json', 'x-guest-token': guestToken() },
       body: JSON.stringify(reply),
     });
     if (response.ok) return null;

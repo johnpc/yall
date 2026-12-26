@@ -31,6 +31,7 @@ final class InviteModel {
         do {
             let live = try await api.load()
             reply = live.reply
+            if GuestToken.name.isEmpty { GuestToken.name = live.reply?.name ?? "" }
             poster = api.poster(version: live.invite.version)
             phase = .ready(live)
         } catch {
@@ -44,6 +45,7 @@ final class InviteModel {
         do {
             try await api.submit(draft)
             reply = draft
+            GuestToken.name = draft.name
             return nil
         } catch {
             return error.localizedDescription

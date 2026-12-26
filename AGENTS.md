@@ -48,6 +48,9 @@ link to it.
   the Clip). A video call is its own field, `callLink`: directions and "Join at …" sit side by side.
 - The invite script's reply sheet reports refusals by key (`MESSAGES` in `guest/replies.ts`). A
   refusal in `CLOSES_INVITE` means the page is out of date, so the sheet asks for a live refresh.
+- **Guests are remembered by cookie** (`server/guestIdentity.ts`): name and token, HttpOnly, renewed on
+  each visit. The page also keeps the token in localStorage, but Safari erases that after a week away,
+  so never rely on it alone. Cookies are set only on `/api`: `/e/` pages are cached for everyone.
 - Server state is react-query. Writes go through `useListMutation`: applied on tap, rolled back on failure, never followed by a refetch.
 - Every screen that fetches uses `LoadState` for loading, error, empty and ready.
 - The page's script is allowed by hash in its content security policy. Don't let anything reformat that tag.

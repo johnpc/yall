@@ -26,9 +26,11 @@ December 26, 2026.
   answer, how many you're bringing and their names if you give them, and a note to the host. The
   host sees all of it; other guests see only first names of who's going, and only if the host turned
   that on.
-- **A device token**: the page keeps a random secret on your device so you can change your reply
-  later. The server stores only a hash of it, tied to that one event. No cookies, no cross-site
-  tracking.
+- **Remembering you**: so you type your name once and can change a reply later, your browser keeps
+  the name you last replied with and a random secret, in two cookies only yall can read, for up to
+  400 days after your last visit. The App Clip keeps the same two things on your phone. The server
+  stores only a hash of the secret, separately for each event, so your replies to different hosts
+  can't be linked. No cross-site tracking. Clearing the site's data forgets you.
 - **Calendar**: "Add to calendar" hands your device a calendar file; nothing is sent back.
 
 ## Everyone

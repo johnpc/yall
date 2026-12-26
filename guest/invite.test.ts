@@ -4,7 +4,7 @@ import type { Invite, Rsvp } from '../shared/invite';
 import { sampleInvite } from '../shared/testing/sampleInvite';
 import { describeGuests } from './guestList';
 import { startInvite } from './invite';
-import { guestToken } from './replies';
+import { guestToken, savedToken } from './replies';
 
 const NOW = new Date('2027-01-11T12:00:00Z');
 vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
@@ -189,9 +189,46 @@ describe('the invite script', () => {
 });
 
 it('keeps one unguessable token per device', () => {
-  const token = guestToken(localStorage);
+  const token = guestToken();
   expect(token).toMatch(/^[0-9a-f]{64}$/);
-  expect(guestToken(localStorage)).toBe(token);
+  expect(guestToken()).toBe(token);
+});
+
+describe('a guest the server remembers', () => {
+  const guest = { token: 'c'.repeat(64), name: 'Rae Kim' };
+  const name = () => document.querySelector<HTMLInputElement>('[name=name]')?.value;
+
+  it('has their name filled in on a new invite, and keeps their identity', async () => {
+    const fetch = await openPage([json({ invite: sampleInvite(), reply: null, guest }), json({})]);
+    expect(name()).toBe('Rae Kim');
+    expect(savedToken()).toBe(guest.token);
+    choose('going');
+    document.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+    expect(fetch.mock.calls[1]?.[1]).toMatchObject({ headers: { 'x-guest-token': guest.token } });
+  });
+
+  it('never has a name they started typing replaced', async () => {
+    let answer = (_response: Response) => {};
+    vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (answer = resolve)));
+    const page = await renderInvitePage(sampleInvite(), 'https://yall.jpc.io/e/x', NOW);
+    document.body.innerHTML = new DOMParser().parseFromString(
+      String(page),
+      'text/html',
+    ).body.innerHTML;
+    const started = startInvite();
+    const input = document.querySelector<HTMLInputElement>('[name=name]');
+    if (input) input.value = 'Sam';
+    answer(
+      json({
+        invite: sampleInvite({ version: Number(document.body.dataset.version) }),
+        reply: null,
+        guest,
+      }),
+    );
+    await started;
+    expect(name()).toBe('Sam');
+  });
 });
 
 it('shortens a long guest list', () => {

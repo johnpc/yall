@@ -3,6 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { parseRsvp } from '../shared/invite';
 import type { Json } from '../shared/json';
 import { themeFor } from '../shared/themes';
+import { readGuest, rememberGuest } from './guestIdentity';
 import type { InviteStore, Refusal } from './inviteStore';
 
 const REFUSAL_STATUS = {
@@ -12,43 +13,41 @@ const REFUSAL_STATUS = {
   event_full: 409,
 } as const satisfies Record<Refusal, number>;
 
-const TOKEN = /^[\w-]{32,128}$/;
+/** The invite as it is now, this guest's reply to it, and who we remember them as. */
+async function answerLive(c: Context, store: InviteStore, slug: string) {
+  const guest = readGuest(c);
+  const [invite, reply] = await Promise.all([
+    store.find(slug),
+    guest ? store.findReply(slug, guest.token) : null,
+  ]);
+  if (!invite) return c.json({ error: 'invite_not_found' }, 404);
+  const known = guest && { ...guest, name: guest.name || (reply?.name ?? '') };
+  if (known) rememberGuest(c, known);
+  // The App Clip paints with the palette, so the colours live in one place.
+  return c.json({ invite, reply, guest: known, palette: themeFor(invite.theme) });
+}
 
-/** The caller's guest token, or null when it's missing or malformed. */
-function guestToken(c: Context): string | null {
-  const token = c.req.header('x-guest-token') ?? '';
-  return TOKEN.test(token) ? token : null;
+async function takeReply(c: Context, store: InviteStore, slug: string) {
+  const guest = readGuest(c);
+  const body: Json = await c.req.json<Json>().catch(() => null);
+  const rsvp = parseRsvp(body);
+  if (!rsvp || !guest) return c.json({ error: 'invalid_rsvp' }, 400);
+  const refusal = await store.reply(slug, guest.token, rsvp);
+  if (refusal) return c.json({ error: refusal }, REFUSAL_STATUS[refusal]);
+  rememberGuest(c, { token: guest.token, name: rsvp.name });
+  return c.json({ reply: rsvp });
 }
 
 /** Live invite data and replies, for the invite page and the App Clip. Never cached. */
 export function createApi(store: InviteStore): Hono {
   const api = new Hono();
-
   api.use(async (c, next) => {
     await next();
     c.header('cache-control', 'private, no-store');
   });
-
-  api.get('/invites/:slug', async (c) => {
-    const slug = c.req.param('slug');
-    const token = guestToken(c);
-    const [invite, reply] = await Promise.all([
-      store.find(slug),
-      token ? store.findReply(slug, token) : null,
-    ]);
-    if (!invite) return c.json({ error: 'invite_not_found' }, 404);
-    // The App Clip paints with these, so the colours live in one place.
-    return c.json({ invite, reply, palette: themeFor(invite.theme) });
-  });
-
-  api.post('/invites/:slug/rsvp', bodyLimit({ maxSize: 4096 }), async (c) => {
-    const token = guestToken(c);
-    const body: Json = await c.req.json<Json>().catch(() => null);
-    const rsvp = parseRsvp(body);
-    if (!rsvp || !token) return c.json({ error: 'invalid_rsvp' }, 400);
-    const refusal = await store.reply(c.req.param('slug'), token, rsvp);
-    return refusal ? c.json({ error: refusal }, REFUSAL_STATUS[refusal]) : c.json({ reply: rsvp });
-  });
-
+  api.get('/invites/:slug', (c) => answerLive(c, store, c.req.param('slug')));
+  api.post('/invites/:slug/rsvp', bodyLimit({ maxSize: 4096 }), (c) =>
+    takeReply(c, store, c.req.param('slug')),
+  );
   return api;
 }
