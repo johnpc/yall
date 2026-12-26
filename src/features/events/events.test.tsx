@@ -147,6 +147,29 @@ describe('an event', () => {
     expect(screen.getByText('Delete event')).toBeInTheDocument();
   });
 
+  it('lets the host leave a note and a link for after the party, once it’s over', async () => {
+    const ended = sampleEvent({ startsAt: '2020-01-01T00:00:00Z', endsAt: '2020-01-01T03:00:00Z' });
+    vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([ended]);
+    const update = vi.spyOn(eventsApi, 'updateEvent').mockResolvedValue();
+    renderApp('/events/event-1');
+    expect(await screen.findByText('After the party')).toBeInTheDocument();
+    typeInto('A note for everyone', ' Thanks for coming! ');
+    typeInto('A link (photos, a recap…)', 'photos.example/nye');
+    submitForm();
+    await waitFor(() =>
+      expect(update.mock.calls[0]?.[0]).toEqual({
+        id: 'event-1',
+        change: { afterNote: 'Thanks for coming!', afterLink: 'https://photos.example/nye' },
+      }),
+    );
+  });
+
+  it('offers nothing for after the party while the event is still on', async () => {
+    renderApp('/events/event-1');
+    await screen.findByText('Ana Ruiz');
+    expect(screen.queryByText('After the party')).not.toBeInTheDocument();
+  });
+
   it('explains a canceled event and offers to bring it back', async () => {
     vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([sampleEvent({ canceled: true })]);
     renderApp('/events/event-1');

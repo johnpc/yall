@@ -196,6 +196,25 @@ Then("the event page says it's over and offers no invite", async ({ page, world 
   await expect(page.getByText('Cancel event')).toHaveCount(0);
 });
 
+When(
+  'they leave {string} and a link to {string} for after the party',
+  async ({ page }, note: string, link: string) => {
+    await page.getByLabel('A note for everyone').fill(note);
+    await page.getByLabel('A link (photos, a recap…)').fill(link);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+  },
+);
+Then(
+  'the invite shows {string} with a link to {string}',
+  async ({ page, world }, note: string, link: string) => {
+    await page.goto(`/e/${world.slug}`);
+    await expect(page.getByText(note)).toBeVisible();
+    await expect(page.getByRole('link', { name: link })).toHaveAttribute('href', `https://${link}`);
+    await expect(page.getByText('Going', { exact: true })).toHaveCount(0);
+  },
+);
+
 When('Claude asks to connect and the host allows it', async ({ page, world }) => {
   world.claude = await connectClaude(page);
 });

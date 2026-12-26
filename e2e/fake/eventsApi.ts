@@ -20,7 +20,14 @@ async function ask(call: Unowned<FakeCall>): Promise<HostEvent[]> {
 export const fetchEvents = () => ask({ op: 'list' });
 
 export async function createEvent(details: EventDetails): Promise<HostEvent> {
-  const event = { ...details, id: newSlug(), canceled: false, rsvps: [] };
+  const event = {
+    ...details,
+    id: newSlug(),
+    canceled: false,
+    afterNote: '',
+    afterLink: '',
+    rsvps: [],
+  };
   await ask({ op: 'create', event });
   return event;
 }

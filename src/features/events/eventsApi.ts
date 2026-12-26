@@ -22,8 +22,14 @@ export interface EventDetails {
 }
 
 export type HostRsvp = Rsvp & { id: string; eventId: string; createdAt: string; guestId?: string };
+/** What the host leaves for guests once it's over: a note, and a link to photos or the like. */
+export interface AfterParty {
+  afterNote: string;
+  afterLink: string;
+}
 /** `id` is also the slug in the invite's link. */
-export type HostEvent = EventDetails & { id: string; canceled: boolean; rsvps: HostRsvp[] };
+export type HostEvent = EventDetails &
+  AfterParty & { id: string; canceled: boolean; rsvps: HostRsvp[] };
 
 /** Every event with its replies, so opening an event needs no second trip. */
 export async function fetchEvents(): Promise<HostEvent[]> {
@@ -55,17 +61,22 @@ export async function fetchEvents(): Promise<HostEvent[]> {
     ...event,
     callLink: event.callLink ?? '',
     bannerKey: event.bannerKey ?? '',
+    afterNote: event.afterNote ?? '',
+    afterLink: event.afterLink ?? '',
     rsvps: replies.get(event.id) ?? [],
   }));
 }
 
 export async function createEvent(details: EventDetails): Promise<HostEvent> {
-  const event = { ...details, id: newSlug(), canceled: false };
+  const event = { ...details, id: newSlug(), canceled: false, afterNote: '', afterLink: '' };
   await unwrap(backend.models.Event.create(event), 'Couldn’t create the event. Try again.');
   return { ...event, rsvps: [] };
 }
 
-export type EventChange = { id: string; change: Partial<EventDetails & { canceled: boolean }> };
+export type EventChange = {
+  id: string;
+  change: Partial<EventDetails & AfterParty & { canceled: boolean }>;
+};
 
 export async function updateEvent({ id, change }: EventChange): Promise<void> {
   await unwrap(backend.models.Event.update({ id, ...change }), 'Couldn’t save your changes.');

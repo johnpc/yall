@@ -22,3 +22,6 @@ export function splitLinks(text: string): Segment[] {
 /** "meet.jpc.io/party" for https://meet.jpc.io/party: what a link reads as. */
 export const linkLabel = (url: string): string =>
   url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+/** A link worth following: http or https, nothing else (a `javascript:` address is not a link). */
+export const isWebAddress = (text: string): boolean => /^https?:\/\/\S+$/i.test(text);

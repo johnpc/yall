@@ -18,6 +18,7 @@
 | Tap the video call link, or get directions, or both            | Put links in the details; they're tappable in the invite        |
 | See who else is going, if the host allows it                   | Six looks: Supper, Porch, Splash, Confetti, Campfire, Snow day  |
 | A personal link already knows your name                        | A guest list: who hasn't replied, one tap to nudge or remind    |
+| After the party, the host's thanks and a link to the photos    | Leave a note and a link on the invite once it's over            |
 
 ## Replying from iMessage
 

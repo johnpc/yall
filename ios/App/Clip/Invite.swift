@@ -65,6 +65,9 @@ struct Invite: Decodable {
     let version: Int
     let showGuestList: Bool
     let goingCount: Int
+    /// What the host left for after the party; servers from before the feature send neither.
+    let afterNote: String?
+    let afterLink: String?
 
     var place: String { [locationName, address].filter { !$0.isEmpty }.joined(separator: ", ") }
 
@@ -77,6 +80,12 @@ struct Invite: Decodable {
 
     /// The video call to join, when the host gave one.
     var callURL: URL? { callLink.isEmpty ? nil : URL(string: callLink) }
+
+    /// The host's link for after the party, when it is a web address.
+    var afterURL: URL? {
+        guard let afterLink, let url = URL(string: afterLink), ["http", "https"].contains(url.scheme ?? "") else { return nil }
+        return url
+    }
 
     /// The details with their web addresses tappable.
     var linkedDescription: AttributedString {

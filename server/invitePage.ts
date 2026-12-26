@@ -3,7 +3,7 @@ import { html, raw } from 'hono/html';
 import guestScript from 'virtual:guest-script';
 import { drawArt } from '../shared/art';
 import { googleCalendarUrl, mapsUrl } from '../shared/calendar';
-import { linkLabel, splitLinks } from '../shared/links';
+import { isWebAddress, linkLabel, splitLinks } from '../shared/links';
 import { longDate, timeRange } from '../shared/dates';
 import type { Invite } from '../shared/invite';
 import { describePhase, eventPhase, isOpen } from '../shared/phase';
@@ -51,9 +51,21 @@ const calendar = (invite: Invite, url: string) =>
     <p>The calendar file includes reminders a day before and two hours before.</p>
   </section>`;
 
+/** What the host left for guests once it's over. The script fills it from live data too. */
+const after = (invite: Invite, over: boolean) => {
+  const href = isWebAddress(invite.afterLink) ? invite.afterLink : '';
+  const shown = over && (invite.afterNote || href);
+  return html`<section class="after" id="after" ${raw(shown ? '' : 'hidden')}>
+    <h2>After the party</h2>
+    <p id="after-note">${invite.afterNote}</p>
+    <a class="button" id="after-link" href="${href}" target="_blank" rel="noopener" ${raw(href ? '' : 'hidden')}>${href ? linkLabel(href) : ''}</a>
+  </section>`;
+};
+
 export function renderInvitePage(invite: Invite, url: string, now: Date, appStoreId = '') {
   // The script re-derives this from live data, so a cached page can't keep taking replies.
-  const open = isOpen(eventPhase(invite, now));
+  const phase = eventPhase(invite, now);
+  const open = isOpen(phase);
   return html`<!doctype html>
     <html lang="en">
       <head>
@@ -76,6 +88,7 @@ export function renderInvitePage(invite: Invite, url: string, now: Date, appStor
           </dl>
           ${invite.description ? html`<p class="about">${linked(invite.description)}</p>` : ''}
           <section id="guests" aria-live="polite" hidden></section>
+          ${after(invite, phase === 'over')}
           ${open ? calendar(invite, url) : ''}
         </main>
         ${open ? html`${replyBar(invite.slug)}${replySheet}` : ''}

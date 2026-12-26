@@ -11,6 +11,7 @@ import { useParams } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
 import { eventPhase, isOpen, timing } from '../../../shared/phase';
 import { bannerUrl } from '../../lib/inviteLink';
+import { AfterParty } from './AfterParty';
 import type { HostEvent } from './eventsApi';
 import { InviteCard } from './InviteCard';
 import { GuestList } from '../guests/GuestList';
@@ -46,6 +47,7 @@ function EventDetail({ event }: { event: HostEvent }) {
       ) : (
         <p className="muted event-closed">{CLOSED_HELP[phase]}</p>
       )}
+      {phase === 'over' && <AfterParty event={event} />}
       <ReplyList event={event} />
       <GuestList event={event} />
       <footer>

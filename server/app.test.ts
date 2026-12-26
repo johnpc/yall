@@ -52,6 +52,23 @@ describe('the invite page', () => {
     expect(over).not.toContain('data-status="going"');
   });
 
+  it('shows the host’s thanks and link once it’s over, and never a link that isn’t one', async () => {
+    const after = { afterNote: 'Thanks for coming!', afterLink: 'https://photos.example/nye' };
+    const over = { now: () => new Date('2027-02-01T00:00:00Z') };
+    const page = await (await get(`/e/${invite.slug}`, appFor(after, over))).text();
+    expect(page).toContain('<section class="after" id="after" >');
+    expect(page).toContain('Thanks for coming!');
+    expect(page).toContain('href="https://photos.example/nye"');
+    expect(page).toContain('photos.example/nye</a>');
+    const early = await (await get(`/e/${invite.slug}`, appFor(after))).text();
+    expect(early).toContain('<section class="after" id="after" hidden>');
+    const sly = await (
+      await get(`/e/${invite.slug}`, appFor({ ...after, afterLink: 'javascript:alert(1)' }, over))
+    ).text();
+    expect(sly).not.toContain('javascript:');
+    expect(sly).toContain('id="after-link" href="" target="_blank" rel="noopener" hidden');
+  });
+
   it('makes web addresses in the details tappable, and offers the call beside the place', async () => {
     const page = await (
       await get(

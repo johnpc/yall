@@ -21,6 +21,8 @@ export async function throwEvent(request: APIRequestContext, title: string, plac
     address: '',
     callLink: '',
     bannerKey: '',
+    afterNote: '',
+    afterLink: '',
     startsAt: new Date(start).toISOString(),
     endsAt: new Date(start + 3 * HOUR).toISOString(),
     timeZone: 'America/Detroit',

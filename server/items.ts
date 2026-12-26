@@ -20,6 +20,8 @@ export interface EventItem extends Stored {
   /** Events made before the fields existed have neither. */
   callLink?: string;
   bannerKey?: string;
+  afterNote?: string;
+  afterLink?: string;
   startsAt: string;
   endsAt: string;
   timeZone: string;
@@ -61,6 +63,8 @@ export function toInvite(event: EventItem, rsvps: RsvpItem[]): Invite {
     timeZone: event.timeZone,
     theme: event.theme,
     banner: bannerPath(event.bannerKey),
+    afterNote: event.afterNote ?? '',
+    afterLink: event.afterLink ?? '',
     canceled: event.canceled,
     version: Date.parse(event.updatedAt),
     showGuestList: event.showGuestList,

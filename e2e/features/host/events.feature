@@ -54,6 +54,8 @@ Feature: Hosting an event
     When the event ends
     Then their events list "Porch hang" under "Past"
     And the event page says it's over and offers no invite
+    When they leave "Thanks for coming!" and a link to "photos.example/nye" for after the party
+    Then the invite shows "Thanks for coming!" with a link to "photos.example/nye"
 
   Scenario: A host signs in with Apple
     When a host continues with Apple

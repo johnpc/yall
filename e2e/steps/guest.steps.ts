@@ -46,6 +46,16 @@ Then('their name is already filled in as {string}', async ({ page }, name: strin
 });
 
 When('a guest opens the invite', async ({ page, world }) => openInvite(page, world.slug));
+When(
+  'the host leaves a note {string} with photos at {string}',
+  async ({ request, world }, afterNote: string, afterLink: string) => {
+    const input = { id: world.slug, change: { afterNote, afterLink } };
+    await request.post('/fake', { data: { op: 'update', owner: world.owner, input } });
+  },
+);
+Then('they see a link to {string}', async ({ page }, label: string) => {
+  await expect(page.getByRole('link', { name: label })).toHaveAttribute('href', `https://${label}`);
+});
 When('they come back later', async ({ page, world }) => openInvite(page, world.slug));
 When("someone opens an invite that doesn't exist", async ({ page }) => {
   await page.goto('/e/nope');

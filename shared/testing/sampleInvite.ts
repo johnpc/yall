@@ -14,6 +14,8 @@ export const sampleInvite = (change: Partial<Invite> = {}): Invite => ({
   timeZone: 'America/Detroit',
   theme: 'supper',
   banner: '',
+  afterNote: '',
+  afterLink: '',
   canceled: false,
   version: 1798000000000,
   showGuestList: true,

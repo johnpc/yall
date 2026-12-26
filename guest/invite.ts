@@ -1,4 +1,5 @@
 import { describePhase, eventPhase, isOpen } from '../shared/phase';
+import { showAfter } from './after';
 import { showGuests } from './guestList';
 import { fetchLive, saveToken, savedToken, type Live } from './replies';
 import { showName, showReply } from './replyFields';
@@ -18,13 +19,16 @@ const byId = (id: string) => document.querySelector<HTMLElement>(`#${id}`);
 
 /** The page was drawn for one moment; the live answer says where the event is now. */
 function showPhase(live: Live, now: Date): boolean {
-  const open = isOpen(eventPhase(live.invite, now));
+  const phase = eventPhase(live.invite, now);
+  const open = isOpen(phase);
   const badge = byId('badge');
   if (badge) badge.textContent = describePhase(live.invite, now);
   for (const id of ['bar', 'calendar']) {
     const section = byId(id);
     if (section) section.hidden = !open;
   }
+  const after = byId('after');
+  if (after) showAfter(after, live.invite, phase === 'over');
   return open;
 }
 

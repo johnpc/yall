@@ -22,6 +22,9 @@ const schema = a.schema({
       callLink: a.string(),
       /** A banner the muse drew, as a key in the banners bucket; the drawn theme art otherwise. */
       bannerKey: a.string(),
+      /** After the party: a thank-you for the invite to show once it's over, and a link (photos). */
+      afterNote: a.string(),
+      afterLink: a.string(),
       startsAt: a.datetime().required(),
       endsAt: a.datetime().required(),
       timeZone: a.string().required(),

@@ -22,6 +22,8 @@ export const sampleEvent = (change: Partial<HostEvent> = {}): HostEvent => ({
   address: '',
   callLink: '',
   bannerKey: '',
+  afterNote: '',
+  afterLink: '',
   startsAt: '2027-01-17T00:00:00.000Z',
   endsAt: '2027-01-17T03:00:00.000Z',
   timeZone: 'America/Detroit',

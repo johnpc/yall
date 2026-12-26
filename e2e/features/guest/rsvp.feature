@@ -63,6 +63,15 @@ Feature: Replying to an invite
     Then they see "This event has ended"
     And they can't reply
 
+  Scenario: After the party, the invite carries the host's thanks
+    When a guest opens the invite
+    And the event ends
+    And the host leaves a note "Thanks for coming!" with photos at "https://photos.example/nye"
+    And they come back later
+    Then they see "Thanks for coming!"
+    And they see a link to "photos.example/nye"
+    And they can't reply
+
   Scenario: The link is wrong
     When someone opens an invite that doesn't exist
     Then they see "No invite here"

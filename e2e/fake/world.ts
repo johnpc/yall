@@ -94,6 +94,8 @@ export function createWorld() {
       ...event,
       callLink: event.callLink ?? '',
       bannerKey: event.bannerKey ?? '',
+      afterNote: event.afterNote ?? '',
+      afterLink: event.afterLink ?? '',
       rsvps: replies
         .filter((rsvp) => rsvp.eventId === event.id)
         .map((rsvp) => ({ ...rsvp, ...toRsvp(rsvp) })),

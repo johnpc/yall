@@ -19,6 +19,9 @@ export interface Invite {
   theme: string;
   /** Path of the banner the muse drew (served by /b/), or empty for the drawn theme art. */
   banner: string;
+  /** What the host left for guests once it's over: a note, and a link to photos or the like. */
+  afterNote: string;
+  afterLink: string;
   canceled: boolean;
   /** Changes whenever the host edits; keys the preview image and stale-page check. */
   version: number;
@@ -59,6 +62,8 @@ export function parseInvite(value: Json): Invite | null {
     timeZone: readString(value, 'timeZone'),
     theme: readString(value, 'theme'),
     banner: readString(value, 'banner'),
+    afterNote: readString(value, 'afterNote'),
+    afterLink: readString(value, 'afterLink'),
     canceled: value.canceled === true,
     version: readNumber(value, 'version'),
     showGuestList: value.showGuestList === true,

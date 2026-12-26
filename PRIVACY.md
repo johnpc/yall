@@ -12,8 +12,8 @@ December 26, 2026.
   keep. yall also keeps a token from Apple, used only to remove yall from your Apple Account when you
   delete your account. On the website, the sign-in page loads Apple's sign-in script.
 - **Events**: what you type into an event: title, times, place, address, a video call link, details,
-  the look you pick, and a banner if you ask the muse to draw one. Stored in Amazon DynamoDB (and
-  Amazon S3 for banners) under your account.
+  the look you pick, a banner if you ask the muse to draw one, and afterwards a note and a link for
+  your guests. Stored in Amazon DynamoDB (and Amazon S3 for banners) under your account.
 - **Guest list**: the names and phone numbers you add to an event's guest list, typed or picked from
   your contacts, stored with the event under your account and deleted with it. yall never sends
   texts: "Text", "Nudge" and "Remind" open your own Messages app with the message filled in, and

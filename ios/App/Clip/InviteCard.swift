@@ -49,6 +49,16 @@ struct InviteCard: View {
             if invite.showGuestList, invite.goingCount > 0 {
                 Label("\(invite.goingCount) going", systemImage: "person.2")
             }
+            if live.phase.state == "over", let note = invite.afterNote, !note.isEmpty || invite.afterURL != nil {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("After the party").font(.title3.bold())
+                    if !note.isEmpty { Text(note) }
+                    if let url = invite.afterURL {
+                        Link(url.host ?? url.absoluteString, destination: url)
+                            .buttonStyle(FilledButton(fill: colors.accent, text: colors.onAccent))
+                    }
+                }
+            }
             if open {
                 Button("Add to calendar", systemImage: "calendar.badge.plus") { isSavingDate = true }
                     .buttonStyle(FilledButton(fill: colors.accent, text: colors.onAccent))

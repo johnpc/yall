@@ -44,6 +44,11 @@ link to it.
   listed by someone else (matched by normalised full name), so a friend who was brought along and
   then answers for themselves is counted once, with their own answer. Server (`toInvite`), host
   app (`groupReplies`) and the guest list all count through it; never sum `partySize`.
+- **After the party** (`Event.afterNote`, `Event.afterLink`, both optional): once the event is
+  over, the invite shows the host's note and link where the reply bar was (`server/invitePage.ts`
+  `after`, `guest/after.ts`, the Clip's card), and the event page offers `AfterParty` to write
+  them. Only `isWebAddress` links (http or https) are ever rendered as links. They live beside
+  `canceled` on `HostEvent`, not in `EventDetails`, so the editor never overwrites them.
 - Web addresses in the details become links (`shared/links.ts` on the server, `NSDataDetector` in
   the Clip). A video call is its own field, `callLink`: directions and "Join at …" sit side by side.
 - **The guest list** (`src/features/guests/`, `Guest` model) is who the host invited: name and phone,

@@ -136,6 +136,26 @@ describe('the invite script', () => {
     expect(text('#reply-state')).toBe('Can you make it?');
   });
 
+  it('shows the host’s thanks and link once the live answer says it’s over', async () => {
+    const over = sampleInvite({
+      endsAt: '2027-01-10T03:00:00Z',
+      afterNote: 'Thanks for coming!',
+      afterLink: 'https://photos.example/nye',
+    });
+    await openPage([json({ invite: over, reply: saved })]);
+    expect(document.querySelector('#after')).not.toHaveAttribute('hidden');
+    expect(text('#after-note')).toBe('Thanks for coming!');
+    const link = document.querySelector<HTMLAnchorElement>('#after-link');
+    expect(link?.href).toBe('https://photos.example/nye');
+    expect(link?.textContent).toBe('photos.example/nye');
+    expect(document.querySelector('#bar')).toHaveAttribute('hidden');
+  });
+
+  it('keeps the after-party section out of sight while the event is on', async () => {
+    await openPage([json({ invite: sampleInvite({ afterNote: 'Thanks!' }), reply: null })]);
+    expect(document.querySelector('#after')).toHaveAttribute('hidden');
+  });
+
   it('closes the page behind a reply the host no longer takes', async () => {
     const canceled = sampleInvite({ canceled: true });
     await openPage([
