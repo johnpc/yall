@@ -12,7 +12,9 @@ export type Refusal = 'invite_not_found' | 'event_canceled' | 'event_over' | 'ev
 export interface InviteStore {
   find(slug: string): Promise<Invite | null>;
   findReply(slug: string, token: string): Promise<Rsvp | null>;
-  reply(slug: string, token: string, rsvp: Rsvp): Promise<Refusal | null>;
+  /** The name on the host's guest list behind a personal link's key, or null. */
+  invited(slug: string, key: string): Promise<string | null>;
+  reply(slug: string, token: string, rsvp: Rsvp, guestId?: string): Promise<Refusal | null>;
 }
 
 /** One guest, one reply per event. The secret itself is never stored. */
@@ -26,17 +28,49 @@ function closedReason(event: EventItem): Refusal | null {
 }
 
 /** The row AppSync would have written, filed under the event's host. */
-function toItem(event: EventItem, id: string, rsvp: Rsvp, createdAt?: string): RsvpItem {
+function toItem(
+  event: EventItem,
+  id: string,
+  rsvp: Rsvp,
+  existing: RsvpItem | undefined,
+  guestId: string | undefined,
+): RsvpItem {
   const now = new Date().toISOString();
   return {
     ...rsvp,
     id,
     eventId: event.id,
     owner: event.owner,
-    createdAt: createdAt ?? now,
+    createdAt: existing?.createdAt ?? now,
     updatedAt: now,
     __typename: 'Rsvp',
+    // The link they first replied through sticks, so a later plain-link reply stays theirs.
+    ...((guestId ?? existing?.guestId) ? { guestId: guestId ?? existing?.guestId } : {}),
   };
+}
+
+type Tables = ReturnType<typeof connectTables>;
+
+/** Saves one guest's reply to an event, or says why the event won't take it. */
+async function placeReply(
+  tables: Tables,
+  slug: string,
+  token: string,
+  rsvp: Rsvp,
+  guestId: string | undefined,
+): Promise<Refusal | null> {
+  const id = replyId(slug, token);
+  const [event, existing, guest] = await Promise.all([
+    tables.event(slug),
+    tables.rsvp(slug, id),
+    guestId ? tables.guest(slug, guestId) : undefined,
+  ]);
+  if (!event) return 'invite_not_found';
+  const closed = closedReason(event);
+  if (closed) return closed;
+  if (!existing && (await tables.rsvps(slug)).length >= MAX_REPLIES) return 'event_full';
+  await tables.save(toItem(event, id, rsvp, existing, guest ? guestId : undefined));
+  return null;
 }
 
 /** What guests can do, straight on DynamoDB. */
@@ -51,15 +85,10 @@ export function createInviteStore(db: DynamoDBDocumentClient, names: TableNames)
       const item = await tables.rsvp(slug, replyId(slug, token));
       return item ? toRsvp(item) : null;
     },
-    async reply(slug, token, rsvp) {
-      const id = replyId(slug, token);
-      const [event, existing] = await Promise.all([tables.event(slug), tables.rsvp(slug, id)]);
-      if (!event) return 'invite_not_found';
-      const closed = closedReason(event);
-      if (closed) return closed;
-      if (!existing && (await tables.rsvps(slug)).length >= MAX_REPLIES) return 'event_full';
-      await tables.save(toItem(event, id, rsvp, existing?.createdAt));
-      return null;
+    async invited(slug, key) {
+      const guest = await tables.guest(slug, key);
+      return guest?.name ?? null;
     },
+    reply: (slug, token, rsvp, guestId) => placeReply(tables, slug, token, rsvp, guestId),
   };
 }

@@ -46,10 +46,27 @@ const schema = a.schema({
       note: a.string().required(),
       /** Names of the people the guest brings, when given. */
       guests: a.string().array(),
+      /** The guest-list entry this reply came through, when the host's personal link was used. */
+      guestId: a.string(),
     })
     .identifier(['eventId', 'id'])
     .secondaryIndexes((index) => [index('owner').queryField('rsvpsByOwner')])
     .authorization((allow) => [allow.ownerDefinedIn('owner').to(['read', 'delete'])]),
+
+  /** The host's guest list: who they invited, with a personal link each. Written by the host. */
+  Guest: a
+    .model({
+      eventId: a.id().required(),
+      /** The secret in the guest's personal link, and nothing else. */
+      id: a.id().required(),
+      owner: a.string().authorization((allow) => [allow.owner().to(['read', 'delete'])]),
+      name: a.string().required(),
+      /** Where the host texts them, as typed. */
+      phone: a.string().required(),
+    })
+    .identifier(['eventId', 'id'])
+    .secondaryIndexes((index) => [index('owner').queryField('guestsByOwner')])
+    .authorization((allow) => [allow.owner()]),
 
   /** The muse writes the details blurb in a vibe. Signed-in hosts only. */
   writeDetails: a

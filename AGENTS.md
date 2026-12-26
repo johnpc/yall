@@ -46,6 +46,12 @@ link to it.
   app (`groupReplies`) and the guest list all count through it; never sum `partySize`.
 - Web addresses in the details become links (`shared/links.ts` on the server, `NSDataDetector` in
   the Clip). A video call is its own field, `callLink`: directions and "Join at …" sit side by side.
+- **The guest list** (`src/features/guests/`, `Guest` model) is who the host invited: name and phone,
+  with the row's id as the secret in that guest's personal link (`/e/<slug>?g=<id>`). The page and
+  the Clip send it as `x-guest-key`; the server fills the name in and stamps the reply's `guestId`.
+  `shared/roster.ts` decides where each invited guest stands (link first, then name), who to nudge
+  and who to remind. Texts open Messages through `sms:` links (`shared/sms.ts`): yall never sends a
+  message itself. On a computer the message is copied instead.
 - The invite script's reply sheet reports refusals by key (`MESSAGES` in `guest/replies.ts`). A
   refusal in `CLOSES_INVITE` means the page is out of date, so the sheet asks for a live refresh.
 - **Guests are remembered by cookie** (`server/guestIdentity.ts`): name and token, HttpOnly, renewed on

@@ -26,6 +26,17 @@ Feature: Hosting an event
     When they delete their account
     Then the invite link is dead
 
+  Scenario: The guest list knows who still owes an answer
+    Given a new host signs up as "June Park"
+    And they create "Trivia night" at "Our living room" with the "Campfire" look
+    When they add "Sam Lee" at "989-555-0100" to the guest list
+    And they add "Dee Park" at "989-555-0101" to the guest list
+    Then the guest list shows "Sam Lee" as "No reply yet"
+    And they can nudge 2 and remind 0
+    When "Sam Lee" opens their personal link and says Going
+    Then the guest list shows "Sam Lee" as "Going"
+    And they can nudge 1 and remind 1
+
   Scenario: Replies arrive on their own
     Given a new host signs up as "June Park"
     And they create "Lake day" at "Independence Lake" with the "Splash" look

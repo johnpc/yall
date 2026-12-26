@@ -13,18 +13,27 @@ const REFUSAL_STATUS = {
   event_full: 409,
 } as const satisfies Record<Refusal, number>;
 
+/** The key in a personal link, when the page or Clip sends one along and it looks like ours. */
+const guestKey = (c: Context): string | undefined => {
+  const key = c.req.header('x-guest-key') ?? c.req.query('g') ?? '';
+  return /^[a-z0-9]{12}$/.test(key) ? key : undefined;
+};
+
 /** The invite as it is now, this guest's reply to it, and who we remember them as. */
 async function answerLive(c: Context, store: InviteStore, slug: string) {
   const guest = readGuest(c);
-  const [invite, reply] = await Promise.all([
+  const key = guestKey(c);
+  const [invite, reply, invited] = await Promise.all([
     store.find(slug),
     guest ? store.findReply(slug, guest.token) : null,
+    key ? store.invited(slug, key) : null,
   ]);
   if (!invite) return c.json({ error: 'invite_not_found' }, 404);
-  const known = guest && { ...guest, name: guest.name || (reply?.name ?? '') };
+  // The host's personal link names them; otherwise what they replied as, here or elsewhere.
+  const known = guest && { ...guest, name: guest.name || (reply?.name ?? invited ?? '') };
   if (known) rememberGuest(c, known);
   // The App Clip paints with the palette, so the colours live in one place.
-  return c.json({ invite, reply, guest: known, palette: themeFor(invite.theme) });
+  return c.json({ invite, reply, guest: known, invited, palette: themeFor(invite.theme) });
 }
 
 async function takeReply(c: Context, store: InviteStore, slug: string) {
@@ -32,7 +41,7 @@ async function takeReply(c: Context, store: InviteStore, slug: string) {
   const body: Json = await c.req.json<Json>().catch(() => null);
   const rsvp = parseRsvp(body);
   if (!rsvp || !guest) return c.json({ error: 'invalid_rsvp' }, 400);
-  const refusal = await store.reply(slug, guest.token, rsvp);
+  const refusal = await store.reply(slug, guest.token, rsvp, guestKey(c));
   if (refusal) return c.json({ error: refusal }, REFUSAL_STATUS[refusal]);
   rememberGuest(c, { token: guest.token, name: rsvp.name });
   return c.json({ reply: rsvp });

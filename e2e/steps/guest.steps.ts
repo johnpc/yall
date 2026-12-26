@@ -7,6 +7,15 @@ const { Given, When, Then } = createBdd(test);
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
+/** Sends the open reply sheet and waits for the page to refresh itself with the live answer. */
+async function sendReply(page: Page, slug: string) {
+  const settled = page.waitForResponse(
+    (r) => r.request().method() === 'GET' && r.url().endsWith(`/api/invites/${slug}`),
+  );
+  await button(page, 'Send reply').click();
+  await settled;
+}
+
 /** The page shows live data only after its script has run and the API answered. */
 async function openInvite(page: Page, slug: string) {
   const live = page.waitForResponse((response) => response.url().endsWith(`/api/invites/${slug}`));
@@ -22,6 +31,19 @@ Given(
 );
 Given('the host cancels the event', async ({ world }) => world.cancel());
 When('the event ends', async ({ request, world }) => endEvent(request, world.owner, world.slug));
+When('the host puts {string} on the guest list', async ({ request, world }, name: string) => {
+  const guest = { eventId: world.slug, id: 'invitedkey01', name, phone: '989-555-0100' };
+  await request.post('/fake', { data: { op: 'addGuest', owner: world.owner, guest } });
+});
+When('a guest opens their personal link', async ({ page, world }) => {
+  const live = page.waitForResponse((r) => r.url().includes(`/api/invites/${world.slug}`));
+  await page.goto(`/e/${world.slug}?g=invitedkey01`);
+  await live;
+});
+Then('their name is already filled in as {string}', async ({ page }, name: string) => {
+  await page.getByRole('button', { name: 'Going', exact: true }).click();
+  await expect(page.getByLabel('Your name')).toHaveValue(name);
+});
 
 When('a guest opens the invite', async ({ page, world }) => openInvite(page, world.slug));
 When('they come back later', async ({ page, world }) => openInvite(page, world.slug));
@@ -30,21 +52,21 @@ When("someone opens an invite that doesn't exist", async ({ page }) => {
 });
 When(
   'they reply {string} as {string} with a party of {int}',
-  async ({ page }, answer: string, name: string, size: number) => {
+  async ({ page, world }, answer: string, name: string, size: number) => {
     await button(page, answer).click();
     await page.getByLabel('Your name').fill(name);
     await page.getByLabel('How many of you?').selectOption(String(size));
-    await button(page, 'Send reply').click();
+    await sendReply(page, world.slug);
   },
 );
 When(
   'they reply {string} as {string} bringing {string}',
-  async ({ page }, answer: string, name: string, friend: string) => {
+  async ({ page, world }, answer: string, name: string, friend: string) => {
     await button(page, answer).click();
     await page.getByLabel('Your name').fill(name);
     await page.getByLabel('How many of you?').selectOption('2');
     await page.getByPlaceholder('Guest 2’s name').fill(friend);
-    await button(page, 'Send reply').click();
+    await sendReply(page, world.slug);
   },
 );
 When(
@@ -57,9 +79,9 @@ When(
     expect(response.ok()).toBe(true);
   },
 );
-When('they change their reply to {string}', async ({ page }, answer: string) => {
+When('they change their reply to {string}', async ({ page, world }, answer: string) => {
   await button(page, answer).click();
-  await button(page, 'Send reply').click();
+  await sendReply(page, world.slug);
 });
 
 Then('they see {string}', async ({ page }, text: string) => {
@@ -116,9 +138,9 @@ When('another host invites them to {string}', async ({ page, request, world }, t
 });
 Then(
   'replying {string} needs no typing, and says {string}',
-  async ({ page }, answer: string, text: string) => {
+  async ({ page, world }, answer: string, text: string) => {
     await button(page, answer).click();
-    await button(page, 'Send reply').click();
+    await sendReply(page, world.slug);
     await expect(page.getByRole('status')).toHaveText(text);
   },
 );

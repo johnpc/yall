@@ -228,6 +228,18 @@ describe('the API', () => {
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 
+  it('names an invited guest from their personal link, and ties their reply to it', async () => {
+    const app = appFor();
+    const live = await (
+      await app.request(`/api/invites/${invite.slug}?g=invitedkey01`, {
+        headers: { 'x-guest-token': TOKEN },
+      })
+    ).json();
+    expect(live).toMatchObject({ invited: 'Sam Lee', guest: { name: 'Sam Lee' } });
+    const plain = await (await app.request(`/api/invites/${invite.slug}?g=nope`)).json();
+    expect(plain.invited).toBeNull();
+  });
+
   it('refuses malformed replies and tokens', async () => {
     expect((await send(appFor(), 'not json')).status).toBe(400);
     expect((await send(appFor(), JSON.stringify({ ...reply, name: '' }))).status).toBe(400);

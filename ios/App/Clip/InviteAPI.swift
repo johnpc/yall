@@ -48,9 +48,15 @@ struct InviteAPI {
         _ = try await send(call)
     }
 
+    /// The key in a host's personal link (`?g=`), which names the guest and ties their reply to the list.
+    private var guestKey: String? {
+        URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "g" }?.value
+    }
+
     private func request(_ path: String) -> URLRequest {
         var request = URLRequest(url: URL(string: path, relativeTo: link) ?? link)
         request.setValue(token, forHTTPHeaderField: "x-guest-token")
+        if let guestKey { request.setValue(guestKey, forHTTPHeaderField: "x-guest-key") }
         return request
     }
 

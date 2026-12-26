@@ -31,6 +31,15 @@ export interface EventItem extends Stored {
 export interface RsvpItem extends Stored, Omit<Rsvp, 'guests'> {
   eventId: string;
   guests?: string[];
+  /** Set when the reply came through the host's personal link for this guest. */
+  guestId?: string;
+}
+
+/** A guest-list entry the host wrote; the server only ever reads the name behind a key. */
+export interface GuestItem extends Stored {
+  eventId: string;
+  name: string;
+  phone: string;
 }
 
 const MAX_NAMES = 50;

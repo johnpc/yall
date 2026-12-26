@@ -50,6 +50,11 @@ Feature: Replying to an invite
     Then they see "This event is canceled"
     And they can't reply
 
+  Scenario: A personal link knows who you are
+    Given the host puts "Sam Lee" on the guest list
+    When a guest opens their personal link
+    Then their name is already filled in as "Sam Lee"
+
   Scenario: The event has ended
     When a guest opens the invite
     And they reply "Going" as "Rae Kim" with a party of 2

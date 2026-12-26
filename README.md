@@ -17,6 +17,7 @@
 | Add to calendar, with reminders a day and two hours before     | Edit, cancel or bring back an event; the link stays the same    |
 | Tap the video call link, or get directions, or both            | Put links in the details; they're tappable in the invite        |
 | See who else is going, if the host allows it                   | Six looks: Supper, Porch, Splash, Confetti, Campfire, Snow day  |
+| A personal link already knows your name                        | A guest list: who hasn't replied, one tap to nudge or remind    |
 
 ## Replying from iMessage
 

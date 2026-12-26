@@ -174,6 +174,13 @@ describe('the invite script', () => {
     }
   });
 
+  it('fills in the name from the host’s personal link on a first visit', async () => {
+    await openPage([
+      json({ invite: sampleInvite(), reply: null, guest: null, invited: 'Sam Lee' }),
+    ]);
+    expect(document.querySelector<HTMLInputElement>('[name=name]')?.value).toBe('Sam Lee');
+  });
+
   it('still works as a plain page when the live data can’t load', async () => {
     await openPage([json({}, 500)]);
     expect(text('h1')).toBe('Sunday supper');

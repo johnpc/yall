@@ -40,7 +40,7 @@ new Policy(backend.auth.stack, 'AppleClaimsAccounts', {
 });
 
 // The server's role: events and replies for guests, and for hosts' connected apps. It deletes neither.
-const { Event: events, Rsvp: rsvps } = backend.data.resources.tables;
+const { Event: events, Rsvp: rsvps, Guest: guests } = backend.data.resources.tables;
 const stack = backend.data.stack;
 const server = new Role(stack, 'InviteServerRole', {
   assumedBy: new ServicePrincipal('amplify.amazonaws.com', {
@@ -55,6 +55,8 @@ server.addToPolicy(
   }),
 );
 rsvps.grant(server, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query');
+// Personal links: the server looks an invited guest up by their key, and nothing more.
+guests.grant(server, 'dynamodb:GetItem');
 
 // What hosts have allowed connected apps (Claude) to do. Losing it only means connecting again.
 const grants = new Table(stack, 'Grants', {
@@ -110,6 +112,7 @@ backend.addOutput({
   custom: {
     eventTable: events.tableName,
     rsvpTable: rsvps.tableName,
+    guestTable: guests.tableName,
     grantTable: grants.tableName,
     inviteServerRole: server.roleArn,
     bannerBucket: banners.bucketName,

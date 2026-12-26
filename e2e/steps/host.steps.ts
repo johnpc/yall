@@ -101,6 +101,44 @@ Then('the invite link is dead', async ({ page, world }) => {
   await page.goto(`/e/${world.slug}`);
   await expect(page.getByText('No invite here')).toBeVisible();
 });
+When(
+  'they add {string} at {string} to the guest list',
+  async ({ page }, name: string, phone: string) => {
+    const form = page.locator('.add-guest');
+    await form.getByLabel('Name', { exact: true }).first().fill(name);
+    await form.getByLabel('Phone').first().fill(phone);
+    await page.getByRole('button', { name: 'Add to the list' }).click();
+    await expect(page.locator('.guest-list').getByText(name)).toBeVisible();
+  },
+);
+Then(
+  'the guest list shows {string} as {string}',
+  async ({ page }, name: string, status: string) => {
+    const row = page.locator('.guest-list li', { hasText: name });
+    await expect(row.getByText(status, { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
+  },
+);
+Then('they can nudge {int} and remind {int}', async ({ page }, nudge: number, remind: number) => {
+  await expect(
+    page.getByRole('button', { name: `Nudge ${nudge} who haven’t replied` }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: `Remind ${remind} who are coming` })).toBeVisible();
+});
+When('{string} opens their personal link and says Going', async ({ page, world }, name: string) => {
+  const { guests } = await (
+    await page.request.post('/fake', { data: { op: 'listGuests', owner: world.owner } })
+  ).json();
+  const guest = guests.find((g: { name: string }) => g.name === name);
+  expect(guest).toBeTruthy();
+  const response = await page.request.post(`/api/invites/${world.slug}/rsvp`, {
+    headers: {
+      'x-guest-token': `linked-${name}`.replace(/\W/g, '').padEnd(64, '0'),
+      'x-guest-key': guest.id,
+    },
+    data: { name, status: 'going', partySize: 1, note: '', guests: [] },
+  });
+  expect(response.ok()).toBe(true);
+});
 Then('the invite offers {string}', async ({ page }, text: string) => {
   await expect(page.getByRole('link', { name: text })).toBeVisible();
 });

@@ -32,9 +32,10 @@ const event: EventItem = {
 };
 
 function setUp(change: Partial<EventItem> = {}) {
-  const { db, events, rsvps } = fakeTables();
+  const { db, events, rsvps, guests } = fakeTables();
   events.set(event.id, { ...event, ...change });
-  return { rsvps, store: createInviteStore(db, { eventTable: 'events', rsvpTable: 'rsvps' }) };
+  const names = { eventTable: 'events', rsvpTable: 'rsvps', guestTable: 'guests' };
+  return { rsvps, guests, store: createInviteStore(db, names) };
 }
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2027-01-10T00:00:00Z'), toFake: ['Date'] }));
@@ -92,6 +93,30 @@ describe('replying', () => {
     const { store, rsvps } = setUp(change);
     expect(await store.reply('abc', 'token-a', rsvp)).toBe(reason);
     expect(rsvps.size).toBe(0);
+  });
+
+  it('remembers which personal link a reply came through, for good', async () => {
+    const { store, rsvps, guests } = setUp();
+    guests.set('abc/invitedkey01', {
+      id: 'invitedkey01',
+      eventId: 'abc',
+      owner: 'sub::june',
+      name: 'Sam Lee',
+      phone: '555',
+      createdAt: '',
+      updatedAt: '',
+      __typename: 'Guest',
+    });
+    expect(await store.invited('abc', 'invitedkey01')).toBe('Sam Lee');
+    expect(await store.invited('abc', 'nope00000000')).toBeNull();
+    await store.reply('abc', 'token-a', rsvp, 'invitedkey01');
+    await store.reply('abc', 'token-a', { ...rsvp, status: 'maybe' });
+    await store.reply('abc', 'token-b', rsvp, 'unknownkey00');
+    const rows = [...rsvps.values()];
+    expect(rows.find((r) => r.name === rsvp.name && r.status === 'maybe')?.guestId).toBe(
+      'invitedkey01',
+    );
+    expect(rows.filter((r) => r.guestId).length).toBe(1);
   });
 
   it('refuses an unknown event', async () => {

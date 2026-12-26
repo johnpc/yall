@@ -1,4 +1,5 @@
 import type { EventChange, HostEvent } from '../../src/features/events/eventsApi';
+import type { HostGuest } from '../../src/features/guests/guestsApi';
 import { createGrants } from '../../server/connect/grants';
 import type { VerifyHost } from '../../server/connect/host';
 import { createHostEvents } from '../../server/hostEvents';
@@ -12,7 +13,10 @@ export type FakeCall =
   | { op: 'create'; owner: string; event: HostEvent }
   | { op: 'update'; owner: string; input: EventChange }
   | { op: 'delete'; owner: string; id: string }
-  | { op: 'removeReply'; owner: string; eventId: string; id: string };
+  | { op: 'removeReply'; owner: string; eventId: string; id: string }
+  | { op: 'listGuests'; owner: string }
+  | { op: 'addGuest'; owner: string; guest: HostGuest }
+  | { op: 'removeGuest'; owner: string; eventId: string; id: string };
 
 /** Stands in for checking Cognito's signature: the token is the host, spelled out. */
 const verifyHost: VerifyHost = async (token) => {
@@ -25,11 +29,38 @@ const verifyHost: VerifyHost = async (token) => {
  * only DynamoDB and AppSync are pretend. Hosts reach their own rows only, as in production.
  */
 export function createWorld() {
-  const { db, events, rsvps } = fakeTables();
+  const { db, events, rsvps, guests } = fakeTables();
   const mine = <Row extends { owner: string }>(rows: Map<string, Row>, owner: string) =>
     [...rows.values()].filter((row) => row.owner === owner);
 
-  const answer = (call: FakeCall): HostEvent[] => {
+  /** The host's guest lists, after the call did its work. */
+  const answerGuests = (call: FakeCall): { guests: HostGuest[] } => {
+    const stamp = new Date().toISOString();
+    if (call.op === 'addGuest' && events.get(call.guest.eventId)?.owner === call.owner)
+      guests.set(`${call.guest.eventId}/${call.guest.id}`, {
+        ...call.guest,
+        owner: call.owner,
+        createdAt: stamp,
+        updatedAt: stamp,
+        __typename: 'Guest',
+      });
+    if (call.op === 'removeGuest') {
+      const row = guests.get(`${call.eventId}/${call.id}`);
+      if (row?.owner === call.owner) guests.delete(`${call.eventId}/${call.id}`);
+    }
+    return {
+      guests: mine(guests, call.owner).map(({ eventId, id, name, phone }) => ({
+        eventId,
+        id,
+        name,
+        phone,
+      })),
+    };
+  };
+
+  const answer = (call: FakeCall): HostEvent[] | { guests: HostGuest[] } => {
+    if (call.op === 'listGuests' || call.op === 'addGuest' || call.op === 'removeGuest')
+      return answerGuests(call);
     const stamp = new Date().toISOString();
     const owned = 'id' in call ? events.get(call.id)?.owner === call.owner : true;
     if (call.op === 'create') {
@@ -60,7 +91,7 @@ export function createWorld() {
     }));
   };
 
-  const names = { eventTable: 'events', rsvpTable: 'rsvps' };
+  const names = { eventTable: 'events', rsvpTable: 'rsvps', guestTable: 'guests' };
   const mcp = {
     events: createHostEvents(db, names),
     grants: createGrants(db, 'grants'),

@@ -38,17 +38,23 @@ export interface Live {
   guest: { token: string; name: string };
 }
 
+/** The key in the host's personal link, if this page was opened from one. */
+const guestKey = (): string => new URLSearchParams(location.search).get('g') ?? '';
+const keyHeader = (): Record<string, string> => (guestKey() ? { 'x-guest-key': guestKey() } : {});
+
 export async function fetchLive(slug: string): Promise<Live | null> {
   const token = savedToken();
   const response = await fetch(`/api/invites/${slug}`, {
-    headers: token ? { 'x-guest-token': token } : {},
+    headers: { ...keyHeader(), ...(token ? { 'x-guest-token': token } : {}) },
   });
   if (!response.ok) return null;
   const body: Json = await response.json();
   const invite = isJsonObject(body) ? parseInvite(body.invite ?? null) : null;
   if (!invite || !isJsonObject(body)) return null;
   const known = isJsonObject(body.guest) ? body.guest : {};
-  const guest = { token: readString(known, 'token'), name: readString(known, 'name') };
+  // A first visit has no cookie yet; the host's personal link still says who this is.
+  const name = readString(known, 'name') || readString(body, 'invited');
+  const guest = { token: readString(known, 'token'), name };
   return { invite, reply: parseRsvp(body.reply ?? null), guest };
 }
 
@@ -57,7 +63,11 @@ export async function sendReply(slug: string, reply: Rsvp): Promise<string | nul
   try {
     const response = await fetch(`/api/invites/${slug}/rsvp`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-guest-token': guestToken() },
+      headers: {
+        'content-type': 'application/json',
+        'x-guest-token': guestToken(),
+        ...keyHeader(),
+      },
       body: JSON.stringify(reply),
     });
     if (response.ok) return null;

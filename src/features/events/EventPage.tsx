@@ -13,6 +13,7 @@ import { eventPhase, isOpen, timing } from '../../../shared/phase';
 import { bannerUrl } from '../../lib/inviteLink';
 import type { HostEvent } from './eventsApi';
 import { InviteCard } from './InviteCard';
+import { GuestList } from '../guests/GuestList';
 import { ReplyList } from './ReplyList';
 import { SharePanel } from './SharePanel';
 import { eventWhen, PHASE_LABELS } from './summary';
@@ -46,6 +47,7 @@ function EventDetail({ event }: { event: HostEvent }) {
         <p className="muted event-closed">{CLOSED_HELP[phase]}</p>
       )}
       <ReplyList event={event} />
+      <GuestList event={event} />
       <footer>
         {timing(event, now) !== 'over' && (
           <IonButton

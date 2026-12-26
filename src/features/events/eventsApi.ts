@@ -21,7 +21,7 @@ export interface EventDetails {
   showGuestList: boolean;
 }
 
-export type HostRsvp = Rsvp & { id: string; eventId: string; createdAt: string };
+export type HostRsvp = Rsvp & { id: string; eventId: string; createdAt: string; guestId?: string };
 /** `id` is also the slug in the invite's link. */
 export type HostEvent = EventDetails & { id: string; canceled: boolean; rsvps: HostRsvp[] };
 
@@ -37,9 +37,16 @@ export async function fetchEvents(): Promise<HostEvent[]> {
     ),
   ]);
   const replies = Map.groupBy(
-    rsvps.flatMap((rsvp) =>
+    rsvps.flatMap(({ guestId, ...rsvp }) =>
       isRsvpStatus(rsvp.status)
-        ? [{ ...rsvp, status: rsvp.status, guests: (rsvp.guests ?? []).filter((g) => g !== null) }]
+        ? [
+            {
+              ...rsvp,
+              status: rsvp.status,
+              guests: (rsvp.guests ?? []).filter((g) => g !== null),
+              ...(guestId ? { guestId } : {}),
+            },
+          ]
         : [],
     ),
     (rsvp) => rsvp.eventId,

@@ -5,7 +5,7 @@ import {
   QueryCommand,
   DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
-import type { EventItem, RsvpItem } from '../../server/items';
+import type { EventItem, GuestItem, RsvpItem } from '../../server/items';
 
 type Row = Record<string, string | number | boolean | string[] | undefined>;
 
@@ -13,13 +13,14 @@ type Row = Record<string, string | number | boolean | string[] | undefined>;
 export function fakeTables() {
   const events = new Map<string, EventItem>();
   const rsvps = new Map<string, RsvpItem>();
+  const guests = new Map<string, GuestItem>();
   const grants = new Map<string, Row>();
 
   const tableOf = (name = ''): Map<string, Row> =>
-    ({ events, rsvps, grants })[name] as Map<string, Row>;
-  /** Replies are keyed by event and id, everything else by id. */
+    ({ events, rsvps, guests, grants })[name] as Map<string, Row>;
+  /** Replies and guests are keyed by event and id, everything else by id. */
   const keyOf = (table: string | undefined, { eventId, id }: Row) =>
-    table === 'rsvps' ? `${eventId}/${id}` : String(id);
+    table === 'rsvps' || table === 'guests' ? `${eventId}/${id}` : String(id);
 
   /** The two conditions the server writes: "it's new" and "it hasn't changed since". */
   const passes = (
@@ -62,5 +63,5 @@ export function fakeTables() {
   const db = Object.assign(Object.create(DynamoDBDocumentClient.prototype), {
     send,
   }) as DynamoDBDocumentClient;
-  return { db, events, rsvps, grants };
+  return { db, events, rsvps, guests, grants };
 }

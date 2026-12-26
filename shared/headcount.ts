@@ -10,7 +10,7 @@ export interface Person {
 }
 
 /** "Sam  Lee" and "sam lee" are the same person. */
-const sameName = (a: string, b: string): boolean => key(a) === key(b);
+export const sameName = (a: string, b: string): boolean => key(a) === key(b);
 const key = (name: string): string => name.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /**
