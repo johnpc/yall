@@ -1,6 +1,10 @@
 import { defineBackend } from '@aws-amplify/backend';
 import { Duration, RemovalPolicy } from 'aws-cdk-lib';
+import { Alarm, ComparisonOperator, Metric, TreatMissingData } from 'aws-cdk-lib/aws-cloudwatch';
+import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb';
+import { Topic } from 'aws-cdk-lib/aws-sns';
+import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Policy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { apple } from './auth/apple/resource';
 import { auth } from './auth/resource';
@@ -155,6 +159,41 @@ backend.muse.resources.lambda.addToRolePolicy(
     ],
   }),
 );
+
+// Alarms, only where Amplify Hosting builds the backend (it sets AWS_APP_ID) and someone asked to
+// be told (ALERT_EMAIL in the app's environment variables). Sandboxes have neither.
+const { AWS_APP_ID: appId, ALERT_EMAIL: alertEmail } = process.env;
+if (appId && alertEmail) {
+  const alerts = new Topic(stack, 'Alerts');
+  alerts.addSubscription(new EmailSubscription(alertEmail));
+  const tell = (alarm: Alarm) => alarm.addAlarmAction(new SnsAction(alerts));
+  tell(
+    new Alarm(stack, 'ServerErrors', {
+      alarmDescription: 'The invite server answered 5xx five times in five minutes.',
+      metric: new Metric({
+        namespace: 'AWS/AmplifyHosting',
+        metricName: '5xxErrors',
+        dimensionsMap: { App: appId },
+        statistic: 'Sum',
+        period: Duration.minutes(5),
+      }),
+      threshold: 5,
+      evaluationPeriods: 1,
+      comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }),
+  );
+  // Deleting an account must not half-work: any error here is worth a look.
+  tell(
+    new Alarm(stack, 'EraseErrors', {
+      alarmDescription: 'erase-account failed; a host may be left with half an account.',
+      metric: eraser.metricErrors({ period: Duration.minutes(5) }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }),
+  );
+}
 
 backend.addOutput({
   custom: {

@@ -148,32 +148,20 @@ link to it.
 
 ## Secrets
 
-- `GEMINI_API_KEY` lives in SSM for the Amplify app (`/amplify/shared/<appId>/GEMINI_API_KEY` and
-  `/amplify/<appId>/main/GEMINI_API_KEY`) and per sandbox (`npx ampx sandbox secret set`). Never in
-  the repo, never in `amplify_outputs.json`.
+How secrets are stored and set: `docs/operations.md`. Never in the repo, never in
+`amplify_outputs.json`.
 
 ## Shipping the iOS app
 
-- `.github/workflows/ios-deploy.yml` runs on the Mac mini after CI passes on `main` and uploads to
-  TestFlight through `johnpc/ci-workflows` (`ios-deploy-capacitor.yml`). It skips merges that touch
-  nothing the native app ships (`change-paths`); a manual run always deploys. The launch smoke
-  builds both products and must launch the app, never the clip (fixed in ci-workflows v1.3.2).
-  TestFlight: internal group "yall team" has access to every build. It needs these repo
-  secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT`, `TEAM_ID`, `CI_KEYCHAIN_PASSWORD`,
-  `DEPLOY_PAT`.
-- The app's backend config comes from the live site (`npm run outputs:live`): the build waits until
-  yall.jpc.io runs the same commit. Never go back to a stored copy. The client only knows the
-  functions and fields in that file, so a stale one breaks new features silently.
-- App IDs: `com.johncorser.yall` (app) and `com.johncorser.yall.Clip`, registered in the Developer
-  portal as an **App Clip** whose parent is the app. That type is what gives its profiles
-  `parent-application-identifiers`; a plain App ID with "On Demand Install Capable" ticked does not,
-  and the ASC API can only create plain ones. The App Store Connect record is
-  **"yall – Invites worth opening"** (Apple ID 6852261569, SKU `yall`; "yall" alone was taken).
-- The Clip's Info.plist must declare `UISupportedInterfaceOrientations` (App Store Connect rejects
-  the upload for iPad multitasking otherwise), and the app's entitlements name the clip in
-  `com.apple.developer.associated-appclip-app-identifiers`.
-- The invite page adds the App Clip card only when the server has `APPLE_APP_STORE_ID`. Leave it
-  unset until the app is live on the App Store: the card points at a store listing.
+The TestFlight pipeline, App IDs, the App Store Connect record and the Clip's quirks:
+`docs/operations.md`. The build takes its backend config from the live site (`npm run outputs:live`),
+never from a stored copy.
+
+## Operations
+
+`docs/operations.md` is the runbook: where it runs, the CloudWatch alarms (email, only when
+Hosting has `ALERT_EMAIL`), the synthetic check on the Mac mini that texts John, and what to look
+at when something is wrong.
 
 ## The bundle
 
