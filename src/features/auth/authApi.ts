@@ -1,5 +1,6 @@
 import * as cognito from 'aws-amplify/auth';
 import '../../lib/backend';
+import { unlinkApple } from './apple/links';
 
 export interface Host {
   /** How AppSync records ownership: `<sub>::<username>`. */
@@ -83,7 +84,8 @@ export async function signOut(): Promise<void> {
   await friendly(cognito.signOut());
 }
 
-/** Removes the sign-in itself. The caller deletes the host's events first. */
+/** Removes the sign-in itself, and yall from their Apple Account if they used it. The caller deletes the host's events first. */
 export async function deleteAccount(): Promise<void> {
+  await unlinkApple();
   await friendly(cognito.deleteUser());
 }

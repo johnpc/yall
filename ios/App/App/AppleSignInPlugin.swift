@@ -41,11 +41,12 @@ extension AppleSignInPlugin: ASAuthorizationControllerDelegate, ASAuthorizationC
         else { return finish { $0.reject("Apple sent no identity token") } }
         // Apple shares the name only the first time someone signs in.
         let name = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) } ?? ""
-        finish { $0.resolve(["token": token, "name": name]) }
+        let code = credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        finish { $0.resolve(["token": token, "name": name, "code": code]) }
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         let isClosed = (error as? ASAuthorizationError)?.code == .canceled
-        finish { isClosed ? $0.resolve(["token": "", "name": ""]) : $0.reject(error.localizedDescription) }
+        finish { isClosed ? $0.resolve(["token": "", "name": "", "code": ""]) : $0.reject(error.localizedDescription) }
     }
 }

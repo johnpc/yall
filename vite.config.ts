@@ -44,7 +44,9 @@ export default defineConfig({
     coverage: {
       provider: 'istanbul',
       reporter: ['text', 'json', 'json-summary'],
-      include: ['{src,shared,server,guest,amplify/auth}/**/*.{ts,tsx}'],
+      include: [
+        '{src,shared,server,guest,amplify/auth,amplify/functions/apple-links}/**/*.{ts,tsx}',
+      ],
       exclude: [
         '**/*.test.{ts,tsx}',
         '**/*.d.ts',

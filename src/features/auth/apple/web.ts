@@ -6,7 +6,7 @@ const SCRIPT =
 interface AppleSdk {
   init(options: { clientId: string; scope: string; redirectURI: string; usePopup: boolean }): void;
   signIn(): Promise<{
-    authorization: { id_token: string };
+    authorization: { id_token: string; code?: string };
     user?: { name?: { firstName?: string; lastName?: string } };
   }>;
 }
@@ -46,7 +46,7 @@ export async function askOnWeb(): Promise<AppleAnswer | null> {
   try {
     const { authorization, user } = await window.AppleID.auth.signIn();
     const name = [user?.name?.firstName, user?.name?.lastName].filter(Boolean).join(' ');
-    return { token: authorization.id_token, name };
+    return { token: authorization.id_token, name, code: authorization.code ?? '' };
   } catch (refusal) {
     const { error = '' } = refusal as AppleRefusal;
     if (CLOSED.includes(error)) return null;

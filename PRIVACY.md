@@ -9,7 +9,8 @@ December 26, 2026.
   United States. They exist so your events are yours and no one else's.
 - **Sign in with Apple**: if you use it, Apple shares your name (the first time only) and an email
   address, which can be a private relay address if you choose to hide yours. There is no password to
-  keep. On the website, the sign-in page loads Apple's sign-in script.
+  keep. yall also keeps a token from Apple, used only to remove yall from your Apple Account when you
+  delete your account. On the website, the sign-in page loads Apple's sign-in script.
 - **Events**: what you type into an event: title, times, place, address, a video call link, details,
   the look you pick, and a banner if you ask the muse to draw one. Stored in Amazon DynamoDB (and
   Amazon S3 for banners) under your account.

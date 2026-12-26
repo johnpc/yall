@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { openSession } from './apple/cognito';
+import { linkApple } from './apple/links';
 import { askNatively } from './apple/native';
 import { askOnWeb, prepareWeb } from './apple/web';
 
@@ -20,8 +21,11 @@ export function prepareApple(): void {
 export async function signInWithApple(): Promise<boolean> {
   try {
     const answer = await (isIos() ? askNatively() : askOnWeb());
-    if (answer) await openSession(answer);
-    return answer !== null;
+    if (!answer) return false;
+    await openSession(answer);
+    // In the background: they're signed in either way.
+    if (answer.code) void linkApple(isIos() ? 'app' : 'web', answer.code);
+    return true;
   } catch (error) {
     console.error(error);
     throw new Error('Apple sign-in didn’t go through. Try again, or use your email.', {

@@ -65,6 +65,11 @@ link to it.
 - An email sign-up nobody confirmed can be claimed by whoever Apple vouches for; its old password is
   replaced first, because anyone could have started it. Cognito refuses that first attempt, so
   `apple/cognito.ts` answers twice.
+- **Deleting an account unlinks it from Apple**, which App Review requires. Signing in sends Apple's
+  one-time code to `linkApple`, which keeps a refresh token in the `AppleLinks` table;
+  `deleteAccount` calls `unlinkApple`, which revokes it (`amplify/functions/apple-links/`). Hosts who
+  last signed in before December 26, 2026 have no token until they sign in with Apple again.
+  Signed with `APPLE_SIGN_IN_KEY`, an Amplify secret each sandbox needs too.
 - The web button shows only when Amplify Hosting has `VITE_APPLE_SERVICES_ID`
   (`com.johncorser.yall.signin`, domain `yall.jpc.io`, return URL `https://yall.jpc.io/`). It can't
   work on localhost: Apple requires a registered https domain.

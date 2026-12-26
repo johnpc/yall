@@ -10,7 +10,8 @@ vi.mock('@capacitor/core', async (original) => ({
   ...(await original<typeof import('@capacitor/core')>()),
   registerPlugin: () => ({ authorize }),
 }));
-vi.mock('../../lib/backend', () => ({ backend: {} }));
+const linkApple = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/backend', () => ({ backend: { mutations: { linkApple } } }));
 vi.mock('aws-amplify/auth');
 vi.hoisted(() => vi.stubEnv('VITE_APPLE_SERVICES_ID', 'com.johncorser.yall.signin'));
 const auth = vi.mocked(cognito, { partial: true, deep: true });
@@ -48,7 +49,8 @@ describe('on iOS', () => {
   beforeEach(() => void onPlatform('ios'));
 
   it('asks with the system sheet and opens an account in Apple’s name for them', async () => {
-    authorize.mockResolvedValue({ token: TOKEN, name: 'June Park' });
+    authorize.mockResolvedValue({ token: TOKEN, name: 'June Park', code: 'c0de' });
+    linkApple.mockResolvedValue({ data: true });
     renderApp();
     await tap('Continue with Apple');
     expect(await landed()).toBeInTheDocument();
@@ -63,6 +65,7 @@ describe('on iOS', () => {
     );
     expect(auth.confirmSignIn).toHaveBeenCalledWith({ challengeResponse: TOKEN });
     expect(webSignIn).not.toHaveBeenCalled();
+    expect(linkApple).toHaveBeenCalledWith({ client: 'app', code: 'c0de' });
   });
 
   it('says nothing when they close the sheet', async () => {
@@ -80,10 +83,13 @@ describe('on iOS', () => {
 describe('on the web', () => {
   it('asks with Apple’s popup, and knows a returning host', async () => {
     auth.signUp.mockRejectedValue(Object.assign(new Error(), { name: 'UsernameExistsException' }));
-    webSignIn.mockResolvedValue({ authorization: { id_token: TOKEN } });
+    webSignIn.mockResolvedValue({ authorization: { id_token: TOKEN, code: 'c0de' } });
+    // Not being able to link is no reason to keep them out.
+    linkApple.mockRejectedValue(new Error('down'));
     renderApp();
     await tap('Continue with Apple');
     expect(await landed()).toBeInTheDocument();
+    expect(linkApple).toHaveBeenCalledWith({ client: 'web', code: 'c0de' });
   });
 
   it('tries again after claiming a sign-up nobody finished', async () => {

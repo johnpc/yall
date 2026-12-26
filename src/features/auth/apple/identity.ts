@@ -4,6 +4,8 @@ import { isJsonObject, readString, type Json } from '../../../../shared/json';
 export interface AppleAnswer {
   token: string;
   name: string;
+  /** Good for one exchange, within five minutes. Empty if Apple sent none. */
+  code: string;
 }
 
 /** The address inside Apple's token. Not a check: Cognito's triggers verify the token itself. */

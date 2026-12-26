@@ -5,10 +5,11 @@ import { Policy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws
 import { apple } from './auth/apple/resource';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
+import { appleLinks } from './functions/apple-links/resource';
 import { muse } from './functions/muse/resource';
 import { storage } from './storage/resource';
 
-const backend = defineBackend({ apple, auth, data, muse, storage });
+const backend = defineBackend({ apple, appleLinks, auth, data, muse, storage });
 
 // Hosts open the app a few times a year; don't sign them out in between.
 const { cfnUserPoolClient } = backend.auth.resources.cfnResources;
@@ -73,6 +74,21 @@ grants.grant(
   'dynamodb:DeleteItem',
   'dynamodb:Query',
 );
+
+// Apple's tokens, for unlinking when a host deletes their account. Only that function sees them.
+const links = new Table(stack, 'AppleLinks', {
+  partitionKey: { name: 'host', type: AttributeType.STRING },
+  sortKey: { name: 'client', type: AttributeType.STRING },
+  billingMode: BillingMode.PAY_PER_REQUEST,
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+links.grant(
+  backend.appleLinks.resources.lambda,
+  'dynamodb:PutItem',
+  'dynamodb:DeleteItem',
+  'dynamodb:Query',
+);
+backend.appleLinks.addEnvironment('LINK_TABLE', links.tableName);
 
 // Banners: the muse draws into the bucket, the server reads them out for /b/.
 const banners = backend.storage.resources.bucket;

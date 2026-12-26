@@ -1,4 +1,5 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
+import { appleLinks } from '../functions/apple-links/resource';
 import { muse } from '../functions/muse/resource';
 
 /**
@@ -63,6 +64,21 @@ const schema = a.schema({
     })
     .returns(a.customType({ description: a.string().required() }))
     .handler(a.handler.function(muse))
+    .authorization((allow) => [allow.authenticated()]),
+
+  /** After signing in with Apple: trades the one-time code for the means to unlink later. */
+  linkApple: a
+    .mutation()
+    .arguments({ code: a.string().required(), client: a.string().required() })
+    .returns(a.boolean())
+    .handler(a.handler.function(appleLinks))
+    .authorization((allow) => [allow.authenticated()]),
+
+  /** Before deleting an account: removes yall from the host's Apple Account. */
+  unlinkApple: a
+    .mutation()
+    .returns(a.boolean())
+    .handler(a.handler.function(appleLinks))
     .authorization((allow) => [allow.authenticated()]),
 
   /** The muse draws a banner and answers with its key. Signed-in hosts only. */
