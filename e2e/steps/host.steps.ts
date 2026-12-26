@@ -56,11 +56,14 @@ When(
 );
 When(
   'they pick the {string} vibe and let the muse write the details and draw a banner',
-  async ({ page }, vibe: string) => {
+  async ({ page, world }, vibe: string) => {
     await page.getByText('Create an event').click();
     await page.getByLabel('Event name').fill('Lights out');
-    const pickVibe = () =>
-      page.locator('ion-action-sheet').getByText(vibe, { exact: true }).click();
+    const sheet = page.locator('ion-action-sheet');
+    const pickVibe = async () => {
+      world.notices += await sheet.innerText();
+      await sheet.getByText(vibe, { exact: true }).click();
+    };
     await page.getByText('Write the details').click();
     await pickVibe();
     await expect(page.getByLabel('Details (optional)')).toHaveValue(/Lights out: .+/);
@@ -70,6 +73,9 @@ When(
     await expect(page.locator('.invite-card-banner')).toBeVisible();
   },
 );
+Then('they were told Claude and Gemini would see it', ({ world }) => {
+  expect(world.notices).toMatch(/details to Claude.*name to Gemini/s);
+});
 When('they create the event', async ({ page, world }) => {
   await page.locator('form').getByText('Create event').click();
   const link = page.locator('ion-button', { hasText: 'See it as a guest' });

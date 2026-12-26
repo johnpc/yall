@@ -5,6 +5,8 @@ interface World {
   slug: string;
   /** Claude's token, once a host has connected it. */
   claude: string;
+  /** What the muse's menus said before each pick. */
+  notices: string;
   /** The host's id in the fake backend: their email. */
   owner: string;
   cancel: () => Promise<void>;
@@ -13,5 +15,5 @@ interface World {
 export const test = base.extend<{ world: World }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright requires the destructured argument
   world: async ({}, provide) =>
-    provide({ slug: '', claude: '', owner: '', cancel: async () => undefined }),
+    provide({ slug: '', claude: '', notices: '', owner: '', cancel: async () => undefined }),
 });

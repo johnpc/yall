@@ -16,7 +16,8 @@ Feature: Hosting an event
   Scenario: The muse writes the details and draws the banner
     Given a new host signs up as "June Park"
     When they pick the "Hype" vibe and let the muse write the details and draw a banner
-    And they create the event
+    Then they were told Claude and Gemini would see it
+    When they create the event
     Then the invite opens with the banner and the muse’s details
 
   Scenario: A host deletes their account
