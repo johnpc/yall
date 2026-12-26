@@ -1,4 +1,7 @@
 import type { EventChange, HostEvent } from '../../src/features/events/eventsApi';
+import { createGrants } from '../../server/connect/grants';
+import type { VerifyHost } from '../../server/connect/host';
+import { createHostEvents } from '../../server/hostEvents';
 import { createInviteStore } from '../../server/inviteStore';
 import { toRsvp } from '../../server/items';
 import { fakeTables } from './tables';
@@ -10,6 +13,12 @@ export type FakeCall =
   | { op: 'update'; owner: string; input: EventChange }
   | { op: 'delete'; owner: string; id: string }
   | { op: 'removeReply'; owner: string; eventId: string; id: string };
+
+/** Stands in for checking Cognito's signature: the token is the host, spelled out. */
+const verifyHost: VerifyHost = async (token) => {
+  const host = JSON.parse(token ? decodeURIComponent(atob(token)) : 'null');
+  return host && { owner: host.owner, hostName: host.name };
+};
 
 /**
  * An in-memory backend for the acceptance tests. The real invite store runs on top of it;
@@ -51,5 +60,11 @@ export function createWorld() {
     }));
   };
 
-  return { answer, store: createInviteStore(db, { eventTable: 'events', rsvpTable: 'rsvps' }) };
+  const names = { eventTable: 'events', rsvpTable: 'rsvps' };
+  const mcp = {
+    events: createHostEvents(db, names),
+    grants: createGrants(db, 'grants'),
+    verifyHost,
+  };
+  return { answer, store: createInviteStore(db, names), mcp };
 }

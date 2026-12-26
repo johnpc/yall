@@ -1,5 +1,6 @@
 import { defineBackend } from '@aws-amplify/backend';
-import { Duration } from 'aws-cdk-lib';
+import { Duration, RemovalPolicy } from 'aws-cdk-lib';
+import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { Policy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { apple } from './auth/apple/resource';
 import { auth } from './auth/resource';
@@ -37,7 +38,7 @@ new Policy(backend.auth.stack, 'AppleClaimsAccounts', {
   ],
 });
 
-// The invite server's role: read events, and read and write replies. Nothing else.
+// The server's role: events and replies for guests, and for hosts' connected apps. It deletes neither.
 const { Event: events, Rsvp: rsvps } = backend.data.resources.tables;
 const stack = backend.data.stack;
 const server = new Role(stack, 'InviteServerRole', {
@@ -45,8 +46,33 @@ const server = new Role(stack, 'InviteServerRole', {
     conditions: { StringEquals: { 'aws:SourceAccount': stack.account } },
   }),
 });
-events.grant(server, 'dynamodb:GetItem');
+events.grant(server, 'dynamodb:GetItem', 'dynamodb:PutItem');
+server.addToPolicy(
+  new PolicyStatement({
+    actions: ['dynamodb:Query'],
+    resources: [`${events.tableArn}/index/eventsByOwnerAndStartsAt`],
+  }),
+);
 rsvps.grant(server, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query');
+
+// What hosts have allowed connected apps (Claude) to do. Losing it only means connecting again.
+const grants = new Table(stack, 'Grants', {
+  partitionKey: { name: 'id', type: AttributeType.STRING },
+  billingMode: BillingMode.PAY_PER_REQUEST,
+  timeToLiveAttribute: 'expiresAt',
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+grants.addGlobalSecondaryIndex({
+  indexName: 'byOwner',
+  partitionKey: { name: 'owner', type: AttributeType.STRING },
+});
+grants.grant(
+  server,
+  'dynamodb:GetItem',
+  'dynamodb:PutItem',
+  'dynamodb:DeleteItem',
+  'dynamodb:Query',
+);
 
 // Banners: the muse draws into the bucket, the server reads them out for /b/.
 const banners = backend.storage.resources.bucket;
@@ -68,6 +94,7 @@ backend.addOutput({
   custom: {
     eventTable: events.tableName,
     rsvpTable: rsvps.tableName,
+    grantTable: grants.tableName,
     inviteServerRole: server.roleArn,
     bannerBucket: banners.bucketName,
   },

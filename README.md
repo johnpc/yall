@@ -22,6 +22,16 @@
 
 Apple doesn't allow buttons inside a link preview, so a tap has to open something. That something is a single HTML response of about 6 KB, or the yall App Clip once the iOS app is in the App Store.
 
+## Use it from Claude
+
+In Claude, go to Settings → Connectors → Add custom connector and enter `https://yall.jpc.io/mcp`. In Claude Code:
+
+```bash
+claude mcp add --transport http yall https://yall.jpc.io/mcp
+```
+
+Sign in to yall, allow it, then ask: "Make a dumpling night at our place Saturday at 7." Claude can create, change and cancel events and tell you who's coming. It can't delete events or message guests. Disconnect it any time in yall's Settings.
+
 ## How it works
 
 ```text

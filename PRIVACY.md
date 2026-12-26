@@ -17,6 +17,9 @@ December 26, 2026.
   your notes and the vibe you picked are sent to a language model (Anthropic Claude, via Amazon
   Bedrock) or an image model (Google Gemini) to produce the text or picture. Nothing else is sent,
   nothing is stored by yall beyond the result you keep, and neither call includes your name or email.
+- **Connected apps**: if you connect Claude, it can read your events and the replies to them, guests'
+  names and notes included, and create, change and cancel events, until you disconnect it in Settings.
+  What it reads is then covered by Anthropic's privacy policy. yall stores only hashes of its keys.
 - **Deleting**: deleting an event deletes it and every reply to it. Settings → Delete account removes
   every event, every reply to them and your sign-in, at once, from the app.
 

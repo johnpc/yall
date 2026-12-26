@@ -11,4 +11,5 @@ const holder = globalThis as typeof globalThis & { yallWorld?: World };
  */
 export const world: World = (holder.yallWorld ??= createWorld());
 export const liveStore = () => world.store;
+export const liveMcp = () => world.mcp;
 export const liveBanners = () => fakeBanners;

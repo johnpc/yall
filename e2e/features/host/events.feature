@@ -47,3 +47,12 @@ Feature: Hosting an event
     When a host continues with Apple
     And they create "Pie night" at "Our kitchen" with the "Supper" look
     Then the invite link opens "Pie night" hosted by "June Appleseed"
+
+  Scenario: Claude makes an event for a host
+    Given a new host signs up as "June Park"
+    When Claude asks to connect and the host allows it
+    And Claude creates "Dumpling night" at "Our kitchen"
+    Then the invite link opens "Dumpling night" hosted by "June Park"
+    And their events list "Dumpling night" under "Coming up"
+    When the host disconnects Claude in Settings
+    Then Claude can no longer reach their events

@@ -13,6 +13,9 @@ const EventEditorPage = lazy(() =>
     default: module.EventEditorPage,
   })),
 );
+const ConnectPage = lazy(() =>
+  import('./features/connect/ConnectPage').then((module) => ({ default: module.ConnectPage })),
+);
 const SettingsPage = lazy(() =>
   import('./features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 );
@@ -23,6 +26,7 @@ const HostRoutes = () => (
     <Route path="/new" element={<EventEditorPage />} />
     <Route path="/events/:id" element={<EventPage />} />
     <Route path="/events/:id/edit" element={<EventEditorPage />} />
+    <Route path="/connect" element={<ConnectPage />} />
     <Route path="/settings" element={<SettingsPage />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </IonRouterOutlet>

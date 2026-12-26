@@ -3,7 +3,7 @@ import { isRsvpStatus } from '../../../shared/invite';
 import { backend } from '../../lib/backend';
 import { fetchHost } from '../auth/authApi';
 import { allPages, unwrap } from './appsync';
-import { newSlug } from './slug';
+import { newSlug } from '../../../shared/slug';
 
 export interface EventDetails {
   title: string;

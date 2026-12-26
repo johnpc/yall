@@ -4,7 +4,7 @@ import type {
   HostEvent,
   HostRsvp,
 } from '../../src/features/events/eventsApi';
-import { newSlug } from '../../src/features/events/slug';
+import { newSlug } from '../../shared/slug';
 import { fetchHost } from './authApi';
 import type { FakeCall } from './world';
 

@@ -41,6 +41,12 @@ export async function fetchHost(): Promise<Host | null> {
   };
 }
 
+/** The token that tells our own server who this host is. */
+export async function hostToken(): Promise<string> {
+  const { tokens } = await friendly(cognito.fetchAuthSession());
+  return tokens?.idToken?.toString() ?? '';
+}
+
 /** Resolves to false when the account still needs its emailed code; a new one is on its way. */
 export async function signIn(email: string, password: string): Promise<boolean> {
   const { nextStep } = await friendly(cognito.signIn({ username: email, password }));

@@ -3,7 +3,8 @@ declare module '*/amplify_outputs.json' {
   import type { ResourcesConfig } from 'aws-amplify';
 
   const outputs: ResourcesConfig & {
-    custom: { eventTable: string; rsvpTable: string };
+    custom: { eventTable: string; rsvpTable: string; grantTable: string };
+    auth: { aws_region: string; user_pool_id: string; user_pool_client_id: string };
     data: { aws_region: string };
   };
   export default outputs;

@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { useConfirm } from '../../lib/useConfirm';
 import { deleteAccount } from '../auth/authApi';
 import { leave, useSession, useSignOut } from '../auth/useSession';
+import { disconnectAll } from '../connect/connectApi';
 import { deleteEvent, fetchEvents } from '../events/eventsApi';
 import { APPEARANCES, readAppearance, saveAppearance } from './appearance';
 
-/** Every event and reply goes first, then the sign-in: nothing of the host's is left behind. */
+/** Connected apps go first, so none can add an event while the rest goes. The sign-in goes last. */
 async function eraseAccount(): Promise<void> {
+  await disconnectAll();
   for (const event of await fetchEvents()) await deleteEvent(event);
   await deleteAccount();
 }

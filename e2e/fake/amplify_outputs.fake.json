@@ -12,5 +12,10 @@
     "default_authorization_type": "AMAZON_COGNITO_USER_POOLS",
     "authorization_types": []
   },
-  "custom": { "eventTable": "events", "rsvpTable": "rsvps", "inviteServerRole": "" }
+  "custom": {
+    "eventTable": "events",
+    "rsvpTable": "rsvps",
+    "grantTable": "grants",
+    "inviteServerRole": ""
+  }
 }

@@ -2,12 +2,25 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import outputs from '../amplify_outputs.json';
 import { noBanners, s3Banners, type BannerStore } from './banners';
+import { createGrants } from './connect/grants';
+import { cognitoHosts } from './connect/host';
+import { createHostEvents } from './hostEvents';
 import { createInviteStore } from './inviteStore';
 
 /** The deployed tables, reached with whatever role the server runs as. */
-export function liveStore() {
-  const client = new DynamoDBClient({ region: outputs.data.aws_region });
-  return createInviteStore(DynamoDBDocumentClient.from(client), outputs.custom);
+const connect = () =>
+  DynamoDBDocumentClient.from(new DynamoDBClient({ region: outputs.data.aws_region }));
+
+export const liveStore = () => createInviteStore(connect(), outputs.custom);
+
+export function liveMcp() {
+  const { aws_region, user_pool_id, user_pool_client_id } = outputs.auth;
+  const db = connect();
+  return {
+    events: createHostEvents(db, outputs.custom),
+    grants: createGrants(db, outputs.custom.grantTable),
+    verifyHost: cognitoHosts(aws_region, user_pool_id, user_pool_client_id),
+  };
 }
 
 /** The banners bucket; a backend from before banners existed has none. */

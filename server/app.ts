@@ -7,6 +7,8 @@ import { bannerKey, noBanners, type BannerStore } from './banners';
 import { previewRoute } from './previewRoute';
 import { INVITE_CSP, renderInvitePage } from './invitePage';
 import type { InviteStore } from './inviteStore';
+import { mountMcp, type McpOptions } from './mcp/routes';
+import { originOf } from './origin';
 import { notFoundPage } from './notFoundPage';
 
 /** Served from the edge for 30 s, then refreshed behind the next visitor's back. */
@@ -14,18 +16,15 @@ const EDGE_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=3600'
 /** The version is in the path, so an edit changes the URL instead of the content. */
 const FOREVER = 'public, max-age=31536000, immutable';
 
-/** The address guests use. TLS ends at the platform's proxy, so only localhost is plain HTTP. */
-function inviteUrl(c: Context, slug: string): string {
-  const url = new URL(`/e/${slug}`, c.req.url);
-  if (url.hostname !== 'localhost') url.protocol = 'https:';
-  return url.href;
-}
+const inviteUrl = (c: Context, slug: string): string => `${originOf(c)}/e/${slug}`;
 
 export interface AppOptions {
   store: InviteStore;
   banners?: BannerStore;
   now?: () => Date;
   appStoreId?: string;
+  /** Lets hosts connect Claude; left out, there is no `/mcp`. */
+  mcp?: McpOptions;
   /** The host app's page, for every address that isn't the server's own. */
   shell?: string;
 }
@@ -35,6 +34,7 @@ export function createApp({
   banners = noBanners,
   now = () => new Date(),
   appStoreId,
+  mcp,
   shell,
 }: AppOptions): Hono {
   const app = new Hono();
@@ -76,9 +76,12 @@ export function createApp({
 
   app.get('/.well-known/apple-app-site-association', (c) => c.json(APPLE_APP_SITE_ASSOCIATION));
   app.route('/api', createApi(store));
+  if (mcp) mountMcp(app, mcp);
   if (shell) {
     app.get('/e', notFound);
-    app.get('*', (c) => c.html(shell, 200, { 'cache-control': EDGE_CACHE }));
+    // Never inside someone else's frame: `/connect` hands out access.
+    const headers = { 'cache-control': EDGE_CACHE, 'x-frame-options': 'DENY' };
+    app.get('*', (c) => c.html(shell, 200, headers));
   }
   app.notFound(notFound);
   app.onError((error, c) => {

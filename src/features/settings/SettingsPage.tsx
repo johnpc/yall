@@ -11,6 +11,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
+import { ConnectClaude } from '../connect/ConnectClaude';
 import { useSettings } from './useSettings';
 import './SettingsPage.css';
 
@@ -44,6 +45,7 @@ export function SettingsPage() {
               ))}
             </IonSegment>
           </section>
+          <ConnectClaude />
           <section>
             <h2>Account</h2>
             <p>{email}</p>

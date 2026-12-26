@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
 import { CODE } from '../fake/authApi';
+import { callTool, connectClaude } from '../support/claude';
 import { newEmail, PASSWORD } from '../support/backend';
 import { test } from '../support/fixtures';
 
@@ -148,4 +149,27 @@ Then("the event page says it's over and offers no invite", async ({ page, world 
   await expect(page.getByText('Ended', { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
   await expect(page.getByText('Send the invite')).toHaveCount(0);
   await expect(page.getByText('Cancel event')).toHaveCount(0);
+});
+
+When('Claude asks to connect and the host allows it', async ({ page, world }) => {
+  world.claude = await connectClaude(page);
+});
+When(
+  'Claude creates {string} at {string}',
+  async ({ request, world }, title: string, place: string) => {
+    const year = new Date().getFullYear() + 1;
+    const event = { title, place, starts_at: `${year}-06-05T19:00`, time_zone: 'America/Detroit' };
+    const answer = await (await callTool(request, world.claude, 'create_event', event)).text();
+    world.slug = /\/e\/([a-z0-9]{12})/.exec(answer)?.[1] ?? '';
+    expect(world.slug).not.toBe('');
+  },
+);
+When('the host disconnects Claude in Settings', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByText('Disconnect Claude').click();
+  await page.locator('ion-alert').getByText('Disconnect', { exact: true }).click();
+  await expect(page.getByText('Disconnect Claude')).toHaveCount(0);
+});
+Then('Claude can no longer reach their events', async ({ request, world }) => {
+  expect((await callTool(request, world.claude, 'list_events', {})).status()).toBe(401);
 });

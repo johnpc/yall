@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 import type { HostEvent } from '../../src/features/events/eventsApi';
-import { newSlug } from '../../src/features/events/slug';
+import { newSlug } from '../../shared/slug';
 import type { FakeCall } from '../fake/world';
 
 export const PASSWORD = 'Fake-backend-only-1';

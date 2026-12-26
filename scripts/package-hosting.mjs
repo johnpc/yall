@@ -31,7 +31,7 @@ const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).
 writeFileSync(`${OUT}/static/app-config.json`, JSON.stringify({ commit, outputs }));
 
 const server = { kind: 'Compute', src: 'default' };
-const paths = ['/e/*', '/og/*', '/b/*', '/api/*', '/.well-known/*'];
+const paths = ['/e/*', '/og/*', '/b/*', '/api/*', '/mcp', '/oauth/*', '/.well-known/*'];
 writeFileSync(
   `${OUT}/deploy-manifest.json`,
   JSON.stringify(

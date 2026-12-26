@@ -69,6 +69,19 @@ link to it.
   (`com.johncorser.yall.signin`, domain `yall.jpc.io`, return URL `https://yall.jpc.io/`). It can't
   work on localhost: Apple requires a registered https domain.
 
+## The MCP server
+
+- `/mcp` (`server/mcp/`) gives a connected app six tools over one host's events. `server/hostEvents.ts`
+  is the only way they reach data, and every call there names the owner.
+- We are our own OAuth server (`server/connect/`), because Cognito can't register clients on the fly.
+  Consent is `/connect` in the host app, which proves who the host is with their Cognito identity token.
+- **Only callbacks in `shared/connectRequest.ts` can ever receive a code**: Claude's and loopback.
+  Anyone may register a client, so that list is the security boundary. Adding an app means adding its
+  exact callback there.
+- Codes and tokens are stored as hashes in the `Grants` table, which nothing but the server can reach.
+- Tools take local time plus an IANA zone. Don't accept offsets: models get them wrong around DST.
+- There is no delete tool, on purpose.
+
 ## Tests
 
 - **There is no such thing as a flaky test.** A test that fails without a code change has found a

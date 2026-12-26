@@ -9,6 +9,9 @@ export async function fetchHost(): Promise<Host | null> {
   return JSON.parse(localStorage.getItem(KEY) ?? 'null');
 }
 
+/** The fake server takes a host's word for who they are. */
+export const hostToken = async () => btoa(encodeURIComponent(localStorage.getItem(KEY) ?? ''));
+
 /** Keeps the name for after the code, as Cognito does. */
 export async function signUp(name: string, email: string): Promise<void> {
   sessionStorage.setItem(email, name);

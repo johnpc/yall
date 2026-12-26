@@ -2,6 +2,7 @@ import * as cognito from 'aws-amplify/auth';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
+import * as connectApi from '../connect/connectApi';
 import * as eventsApi from '../events/eventsApi';
 import { sampleEvent } from '../../testing/sampleEvent';
 
@@ -25,6 +26,7 @@ beforeEach(() => {
   auth.fetchAuthSession.mockResolvedValue({});
   auth.signIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
   vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([]);
+  vi.spyOn(connectApi, 'fetchConnected').mockResolvedValue(false);
 });
 
 describe('signing up', () => {
@@ -114,17 +116,19 @@ it('remembers the device once someone signs in', async () => {
   expect(localStorage.getItem('yall:returning')).toBe('1');
 });
 
-it('deletes the account from settings: every event first, then the sign-in', async () => {
+it('deletes the account from settings: connected apps, every event, then the sign-in', async () => {
   beSignedIn();
   vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([sampleEvent()]);
   const remove = vi.spyOn(eventsApi, 'deleteEvent').mockResolvedValue();
+  const disconnect = vi.spyOn(connectApi, 'disconnectAll').mockResolvedValue();
   renderApp('/settings');
   fireEvent.click(await screen.findByText('Delete account', { selector: 'ion-button' }));
   await waitFor(() => expect(auth.deleteUser).toHaveBeenCalled());
   expect(remove).toHaveBeenCalledWith(expect.objectContaining({ id: 'event-1' }));
-  expect(remove.mock.invocationCallOrder[0]).toBeLessThan(
-    auth.deleteUser.mock.invocationCallOrder[0] ?? 0,
+  const order = [disconnect, remove, auth.deleteUser].map(
+    (call) => call.mock.invocationCallOrder[0] ?? 0,
   );
+  expect(order).toEqual([...order].sort((a, b) => a - b));
 });
 
 it('signs out from settings', async () => {
