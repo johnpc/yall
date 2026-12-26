@@ -15,6 +15,8 @@ final class InviteModel {
     private(set) var poster: URL?
     /// The invite link this clip was opened with.
     private(set) var link = URL(string: "https://yall.jpc.io")!
+    /// The invite link a guest can pass on.
+    var friendLink: URL? { api?.plainLink }
     private var api: InviteAPI?
 
     func open(_ link: URL) async {

@@ -56,6 +56,20 @@ describe('finding an invite', () => {
     });
   });
 
+  it('names everyone who might come, but not who can’t', async () => {
+    const { store } = setUp();
+    await store.reply('abc', 'token-a', {
+      ...rsvp,
+      name: 'Cy Park',
+      status: 'maybe',
+      partySize: 1,
+    });
+    await store.reply('abc', 'token-b', { ...rsvp, name: 'Dee Lin', status: 'no', partySize: 1 });
+    const invite = await store.find('abc');
+    expect(invite).toMatchObject({ maybes: ['Cy Park'] });
+    expect(JSON.stringify(invite)).not.toContain('Dee Lin');
+  });
+
   it('never sends guests the owner, notes, or a list the host keeps private', async () => {
     const { store } = setUp({ showGuestList: false });
     await store.reply('abc', 'token-a', rsvp);

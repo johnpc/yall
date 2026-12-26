@@ -7,12 +7,19 @@ import * as eventsApi from '../events/eventsApi';
 import * as guestsApi from './guestsApi';
 
 vi.mock('../../lib/backend', () => ({ backend: {} }));
-const { native, pick } = vi.hoisted(() => ({ native: vi.fn(() => false), pick: vi.fn() }));
+const { native, pick, addListener } = vi.hoisted(() => ({
+  native: vi.fn(() => false),
+  pick: vi.fn(),
+  addListener: vi.fn(async (_event: string, _heard: (opened: { url: string }) => void) => ({
+    remove: vi.fn(),
+  })),
+}));
 vi.mock('@capacitor/core', async (actual) => ({
   ...(await actual<typeof import('@capacitor/core')>()),
   Capacitor: { isNativePlatform: native },
   registerPlugin: () => ({ pick }),
 }));
+vi.mock('@capacitor/app', () => ({ App: { addListener } }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('../../lib/toast', () => ({ showToast: toast }));
 
@@ -24,8 +31,20 @@ function rowButton(name: string, index: number): Element {
   return button;
 }
 
-const sam = { eventId: 'event-1', id: 'keysam000001', name: 'Sam Lee', phone: '989-555-0100' };
-const ana = { eventId: 'event-1', id: 'keyana000001', name: 'Ana Ruiz', phone: '989-555-0101' };
+const sam = {
+  eventId: 'event-1',
+  id: 'keysam000001',
+  name: 'Sam Lee',
+  phone: '989-555-0100',
+  textedAt: null,
+};
+const ana = {
+  eventId: 'event-1',
+  id: 'keyana000001',
+  name: 'Ana Ruiz',
+  phone: '989-555-0101',
+  textedAt: null,
+};
 
 beforeEach(() => {
   vi.spyOn(authApi, 'fetchHost').mockResolvedValue({ owner: 'h', name: 'June', email: 'j@x.io' });
@@ -67,6 +86,7 @@ describe('the guest list', () => {
         id: 'keynew000001',
         name,
         phone,
+        textedAt: null,
       }));
     const select = vi.fn(async () => [{ name: ['Cy Park'], tel: ['989-555-0102'] }, { name: [] }]);
     Object.assign(navigator, { contacts: { select } });
@@ -93,6 +113,7 @@ describe('the guest list', () => {
         id: 'keynew000002',
         name,
         phone,
+        textedAt: null,
       }));
     native.mockReturnValue(true);
     pick.mockResolvedValueOnce({ contacts: [{ name: 'Ola Diaz', phone: '989-555-0104' }] });
@@ -117,5 +138,58 @@ describe('the guest list', () => {
     fireEvent.click(rowButton('Sam Lee', 1));
     await waitFor(() => expect(remove).toHaveBeenCalled());
     expect(remove.mock.calls[0]?.[0]).toMatchObject({ id: 'keysam000001' });
+  });
+
+  it('remembers who was texted, and lets the host correct it', async () => {
+    const mark = vi.spyOn(guestsApi, 'markTexted').mockResolvedValue();
+    renderApp('/events/event-1');
+    await screen.findByText('Sam Lee');
+    const toggle = () => screen.getByText('Sam Lee').closest('li')?.querySelector('.texted');
+    expect(toggle()).toHaveTextContent('Not texted yet');
+    fireEvent.click(toggle() as Element);
+    await waitFor(() => expect(toggle()).toHaveTextContent(/^Texted \w+ \d+$/));
+    fireEvent.click(toggle() as Element);
+    await waitFor(() => expect(toggle()).toHaveTextContent('Not texted yet'));
+    expect(mark.mock.calls.map(([texted]) => texted.textedAt === null)).toEqual([false, true]);
+  });
+});
+
+describe('coming back from Shortcuts', () => {
+  it('marks everyone the shortcut texted, once', async () => {
+    const mark = vi.spyOn(guestsApi, 'markTexted').mockResolvedValue();
+    renderApp('/events/event-1?texted=keysam000001-keyana000001');
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Texted 2 guests'));
+    expect(mark.mock.calls[0]?.[0]).toMatchObject({
+      eventId: 'event-1',
+      ids: ['keysam000001', 'keyana000001'],
+    });
+    expect(window.location.search).toBe('');
+    expect(await screen.findAllByText(/^Texted \w+ \d+$/)).toHaveLength(2);
+  });
+
+  it('marks no one when the shortcut stopped part-way', async () => {
+    const mark = vi.spyOn(guestsApi, 'markTexted').mockResolvedValue();
+    renderApp('/events/event-1?texted=stopped');
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.stringContaining('stopped part-way')),
+    );
+    expect(mark).not.toHaveBeenCalled();
+  });
+
+  it('hears the iOS app’s own address', async () => {
+    const mark = vi.spyOn(guestsApi, 'markTexted').mockResolvedValue();
+    native.mockReturnValue(true);
+    addListener.mockClear();
+    try {
+      renderApp('/events/event-1');
+      await screen.findByText('Sam Lee');
+      await waitFor(() => expect(addListener).toHaveBeenCalled());
+      const heard = addListener.mock.calls.at(-1)?.[1];
+      heard?.({ url: 'yall://events/event-1?texted=keysam000001&result=' });
+      await waitFor(() => expect(mark).toHaveBeenCalled());
+      expect(mark.mock.calls[0]?.[0]).toMatchObject({ ids: ['keysam000001'] });
+    } finally {
+      native.mockReturnValue(false);
+    }
   });
 });

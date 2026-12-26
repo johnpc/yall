@@ -1,6 +1,7 @@
 import { describePhase, eventPhase, isOpen } from '../shared/phase';
 import { showAfter } from './after';
-import { showGuests } from './guestList';
+import { setUpFriends } from './friends';
+import { showEveryone, showGuests } from './guestList';
 import { fetchLive, saveToken, savedToken, type Live } from './replies';
 import { showName, showReply } from './replyFields';
 import { setUpReplies } from './replySheet';
@@ -23,7 +24,7 @@ function showPhase(live: Live, now: Date): boolean {
   const open = isOpen(phase);
   const badge = byId('badge');
   if (badge) badge.textContent = describePhase(live.invite, now);
-  for (const id of ['bar', 'calendar']) {
+  for (const id of ['bar', 'calendar', 'friends']) {
     const section = byId(id);
     if (section) section.hidden = !open;
   }
@@ -36,6 +37,8 @@ function show(live: Live): void {
   if (reloadIfStale(live.invite.version)) return;
   const guests = byId('guests');
   if (guests) showGuests(guests, live.invite);
+  const everyone = byId('everyone');
+  if (everyone) showEveryone(everyone, live.invite);
   const open = showPhase(live, new Date());
   if (!open || !byId('bar')) return;
   if (live.reply) showReply(live.reply);
@@ -53,6 +56,9 @@ export async function startInvite(): Promise<void> {
     show(live);
   };
   const ready = refresh();
-  if (byId('bar')) setUpReplies(slug, ready, () => void refresh());
+  if (byId('bar')) {
+    setUpReplies(slug, ready, () => void refresh());
+    setUpFriends(slug);
+  }
   await ready;
 }

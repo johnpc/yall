@@ -1,11 +1,14 @@
 import { sameName } from './headcount';
 import type { Rsvp, RsvpStatus } from './invite';
+import { dialable } from './sms';
 
 /** Someone the host invited by name and number. */
 export interface Invited {
   id: string;
   name: string;
   phone: string;
+  /** When the host texted them the invite, or null while they haven't. */
+  textedAt: string | null;
 }
 
 type Reply = Rsvp & { guestId?: string };
@@ -28,6 +31,10 @@ export const rosterStatus = (guest: Invited, replies: Reply[]): RosterStatus =>
 /** Invited guests who haven't answered, in the order they were added. */
 export const waitingOn = <G extends Invited>(guests: G[], replies: Reply[]): G[] =>
   guests.filter((guest) => rosterStatus(guest, replies) === 'none');
+
+/** Guests the invite still has to go out to: not texted, no answer yet, and a number to text. */
+export const untexted = <G extends Invited>(guests: G[], replies: Reply[]): G[] =>
+  waitingOn(guests, replies).filter((guest) => !guest.textedAt && dialable(guest.phone));
 
 /** Invited guests who said yes or maybe: who a reminder goes to. */
 export const coming = <G extends Invited>(guests: G[], replies: Reply[]): G[] =>

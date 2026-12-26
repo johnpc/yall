@@ -67,6 +67,8 @@ const schema = a.schema({
       name: a.string().required(),
       /** Where the host texts them, as typed. */
       phone: a.string().required(),
+      /** When the host texted them the invite; empty until then. */
+      textedAt: a.datetime(),
     })
     .identifier(['eventId', 'id'])
     .secondaryIndexes((index) => [index('owner').queryField('guestsByOwner')])

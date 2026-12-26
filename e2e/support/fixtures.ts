@@ -13,6 +13,8 @@ interface World {
   tries: number[];
   /** The slug of the event the next one was made from. */
   first: string;
+  /** Where the texting shortcut comes back to. */
+  back: string;
   cancel: () => Promise<void>;
 }
 
@@ -26,6 +28,7 @@ export const test = base.extend<{ world: World }>({
       owner: '',
       tries: [],
       first: '',
+      back: '',
       cancel: async () => undefined,
     }),
 });

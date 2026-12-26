@@ -36,6 +36,14 @@ Feature: Replying to an invite
     And they come back later
     Then the guest list shows "1 going" with "Rae"
 
+  Scenario: A guest sees everyone who's coming
+    Given "Ana Ruiz" replies "going" on their own
+    And "Cy Park" replies "maybe" on their own
+    And "Dee Lin" replies "no" on their own
+    When a guest opens the invite
+    And they look at the full guest list
+    Then it names "Ana Ruiz" and "Cy Park" but not "Dee Lin"
+
   Scenario: A guest saves the date with reminders
     When a guest opens the invite
     Then the calendar file has "SUMMARY:Porch hang" and reminders "-P1D" and "-PT2H"
@@ -54,6 +62,12 @@ Feature: Replying to an invite
     Given the host puts "Sam Lee" on the guest list
     When a guest opens their personal link
     Then their name is already filled in as "Sam Lee"
+
+  Scenario: A guest invites a friend
+    Given the host puts "Sam Lee" on the guest list
+    When a guest opens their personal link
+    And they tap "Invite a friend"
+    Then the link they share is the plain invite
 
   Scenario: The event has ended
     When a guest opens the invite

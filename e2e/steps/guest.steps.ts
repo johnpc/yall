@@ -32,7 +32,13 @@ Given(
 Given('the host cancels the event', async ({ world }) => world.cancel());
 When('the event ends', async ({ request, world }) => endEvent(request, world.owner, world.slug));
 When('the host puts {string} on the guest list', async ({ request, world }, name: string) => {
-  const guest = { eventId: world.slug, id: 'invitedkey01', name, phone: '989-555-0100' };
+  const guest = {
+    eventId: world.slug,
+    id: 'invitedkey01',
+    name,
+    phone: '989-555-0100',
+    textedAt: null,
+  };
   await request.post('/fake', { data: { op: 'addGuest', owner: world.owner, guest } });
 });
 When('a guest opens their personal link', async ({ page, world }) => {
@@ -43,6 +49,21 @@ When('a guest opens their personal link', async ({ page, world }) => {
 Then('their name is already filled in as {string}', async ({ page }, name: string) => {
   await page.getByRole('button', { name: 'Going', exact: true }).click();
   await expect(page.getByLabel('Your name')).toHaveValue(name);
+});
+
+When('they tap {string}', async ({ page }, name: string) => {
+  // Headless Chromium has no share sheet; this one remembers what it was given.
+  await page.evaluate(() => {
+    const share = async ({ url = '' }: ShareData) => void (document.body.dataset.shared = url);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  });
+  await button(page, name).click();
+});
+Then('the link they share is the plain invite', async ({ page, world }) => {
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-shared',
+    new RegExp(`^https?://[^/]+/e/${world.slug}$`),
+  );
 });
 
 When('a guest opens the invite', async ({ page, world }) => openInvite(page, world.slug));
@@ -108,6 +129,18 @@ Then(
   'the guest list shows {string} with {string}',
   async ({ page }, count: string, name: string) => {
     await expect(page.locator('#guests')).toHaveText(`${count}${name}`);
+  },
+);
+When('they look at the full guest list', async ({ page }) => {
+  await page.getByText('See everyone').click();
+});
+Then(
+  'it names {string} and {string} but not {string}',
+  async ({ page }, going: string, maybe: string, absent: string) => {
+    const everyone = page.locator('#everyone');
+    for (const name of [going, maybe])
+      await expect(everyone.getByText(name, { exact: true })).toBeVisible();
+    await expect(page.getByText(absent)).toHaveCount(0);
   },
 );
 Then('the guest list is empty', async ({ page }) => {

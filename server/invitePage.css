@@ -109,6 +109,29 @@ dd a {
 #guests {
   margin-bottom: 1.75rem;
 }
+#guests:has(+ #everyone:not([hidden])) {
+  margin-bottom: 0.25rem;
+}
+#everyone {
+  margin-bottom: 1.75rem;
+}
+#everyone summary {
+  padding: 0.625rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+#everyone h2 {
+  margin-top: 0.75rem;
+  font-size: 1.1875rem;
+}
+#everyone ul {
+  padding: 0;
+  list-style: none;
+}
+#everyone li {
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
 #guests strong {
   display: block;
   font-size: 1.3125rem;
@@ -128,6 +151,10 @@ dd a {
 .after p:empty {
   display: none;
 }
+.friends {
+  margin-top: 1.75rem;
+}
+.friends p,
 .calendar p {
   margin-top: 0.5rem;
   font-size: 0.9375rem;

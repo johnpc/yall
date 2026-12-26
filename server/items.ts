@@ -42,14 +42,24 @@ export interface GuestItem extends Stored {
   eventId: string;
   name: string;
   phone: string;
+  textedAt?: string | null;
 }
 
-const MAX_NAMES = 50;
+/** Far more than a party; only there so a flood of made-up replies can't bloat the invite. */
+const MAX_NAMES = 500;
 
 /** The invite as guests see it: no owner, no notes, and names only when the host shares the list. */
 export function toInvite(event: EventItem, rsvps: RsvpItem[]): Invite {
   const replies = [...rsvps].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(toRsvp);
-  const going = people(replies).filter((person) => person.status === 'going');
+  const everyone = people(replies);
+  const going = everyone.filter((person) => person.status === 'going');
+  const names = (status: Rsvp['status']) =>
+    event.showGuestList
+      ? everyone
+          .filter((person) => person.status === status && person.name)
+          .map((person) => person.name)
+          .slice(0, MAX_NAMES)
+      : [];
   return {
     slug: event.id,
     title: event.title,
@@ -69,9 +79,8 @@ export function toInvite(event: EventItem, rsvps: RsvpItem[]): Invite {
     version: Date.parse(event.updatedAt),
     showGuestList: event.showGuestList,
     goingCount: going.length,
-    guests: event.showGuestList
-      ? going.flatMap((person) => (person.name ? [person.name] : [])).slice(0, MAX_NAMES)
-      : [],
+    guests: names('going'),
+    maybes: names('maybe'),
   };
 }
 

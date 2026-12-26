@@ -2,13 +2,14 @@ import { createHash } from 'node:crypto';
 import { html, raw } from 'hono/html';
 import guestScript from 'virtual:guest-script';
 import { drawArt } from '../shared/art';
-import { googleCalendarUrl, mapsUrl } from '../shared/calendar';
+import { mapsUrl } from '../shared/calendar';
 import { isWebAddress, linkLabel, splitLinks } from '../shared/links';
 import { longDate, timeRange } from '../shared/dates';
 import type { Invite } from '../shared/invite';
 import { describePhase, eventPhase, isOpen } from '../shared/phase';
 import { themeFor } from '../shared/themes';
 import { inviteHead } from './inviteHead';
+import { calendar, friends } from './inviteExtras';
 import { replyBar, replySheet } from './replyForm';
 
 // One exact string: any whitespace added inside the tag would change its hash and block it.
@@ -43,13 +44,6 @@ const where = (invite: Invite, open: boolean) => {
     </dd>
   </div>`;
 };
-
-const calendar = (invite: Invite, url: string) =>
-  html`<section class="calendar" id="calendar">
-    <a class="button" href="/e/${invite.slug}/calendar.ics">Add to calendar</a>
-    <a class="quiet" href="${googleCalendarUrl(invite, url)}">Google Calendar</a>
-    <p>The calendar file includes reminders a day before and two hours before.</p>
-  </section>`;
 
 /** What the host left for guests once it's over. The script fills it from live data too. */
 const after = (invite: Invite, over: boolean) => {
@@ -88,8 +82,12 @@ export function renderInvitePage(invite: Invite, url: string, now: Date, appStor
           </dl>
           ${invite.description ? html`<p class="about">${linked(invite.description)}</p>` : ''}
           <section id="guests" aria-live="polite" hidden></section>
+          <details id="everyone" hidden>
+            <summary>See everyone</summary>
+            <div></div>
+          </details>
           ${after(invite, phase === 'over')}
-          ${open ? calendar(invite, url) : ''}
+          ${open ? html`${calendar(invite, url)}${friends}` : ''}
         </main>
         ${open ? html`${replyBar(invite.slug)}${replySheet}` : ''}
         ${scriptTag}

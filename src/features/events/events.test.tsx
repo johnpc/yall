@@ -264,7 +264,13 @@ describe('the event form', () => {
   });
 
   it('makes the next one four weeks on, and carries the guest list over', async () => {
-    const sam = { eventId: 'event-1', id: 'keysam000001', name: 'Sam Lee', phone: '989-555-0100' };
+    const sam = {
+      eventId: 'event-1',
+      id: 'keysam000001',
+      name: 'Sam Lee',
+      phone: '989-555-0100',
+      textedAt: null,
+    };
     vi.spyOn(guestsApi, 'fetchGuests').mockResolvedValue([sam]);
     const add = vi
       .spyOn(guestsApi, 'addGuest')
@@ -273,6 +279,7 @@ describe('the event form', () => {
         id: 'keynew000001',
         name,
         phone,
+        textedAt: null,
       }));
     // The backend remembers what was created, as the real one would when the list refetches.
     const list = [event];

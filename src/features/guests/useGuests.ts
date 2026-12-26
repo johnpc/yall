@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useListMutation } from '../../lib/useListMutation';
-import { addGuest, fetchGuests, removeGuest, type HostGuest } from './guestsApi';
+import {
+  addGuest,
+  fetchGuests,
+  markTexted,
+  removeGuest,
+  type HostGuest,
+  type Texted,
+} from './guestsApi';
 
 const GUESTS_KEY = ['guests'];
 
@@ -10,6 +17,8 @@ export function useGuests(eventId: string) {
     queryKey: GUESTS_KEY,
     queryFn: fetchGuests,
     refetchInterval: 30_000,
+    // The copy kept on the device may not know who was just texted; never trust it for long.
+    refetchOnMount: 'always',
   });
   return {
     guests: (data ?? []).filter((guest) => guest.eventId === eventId),
@@ -34,6 +43,20 @@ export const useRemoveGuest = () =>
   useListMutation<HostGuest, HostGuest>(GUESTS_KEY, removeGuest, (list, { id }) =>
     list.filter((guest) => guest.id !== id),
   );
+
+/** Remembers who the invite went out to, on every device the host uses. */
+export const useMarkTexted = () =>
+  useListMutation<HostGuest, Texted>(GUESTS_KEY, markTexted, (list, { eventId, ids, textedAt }) =>
+    list.map((guest) =>
+      guest.eventId === eventId && ids.includes(guest.id) ? { ...guest, textedAt } : guest,
+    ),
+  );
+
+/** The guest lists as the server has them now, for writes that mustn't land on an old copy. */
+export function useFreshGuests() {
+  const client = useQueryClient();
+  return () => client.fetchQuery({ queryKey: GUESTS_KEY, queryFn: fetchGuests, staleTime: 0 });
+}
 
 /** Puts one event's guest list on another, one new personal link each. Failures are logged, not fatal. */
 export function useCopyGuests() {

@@ -1,5 +1,5 @@
 import type { EventChange, HostEvent } from '../../src/features/events/eventsApi';
-import type { HostGuest } from '../../src/features/guests/guestsApi';
+import type { HostGuest, Texted } from '../../src/features/guests/guestsApi';
 import { createGrants } from '../../server/connect/grants';
 import type { VerifyHost } from '../../server/connect/host';
 import { createHostEvents } from '../../server/hostEvents';
@@ -18,7 +18,15 @@ export type FakeCall =
   | { op: 'listGuests'; owner: string }
   | { op: 'addGuest'; owner: string; guest: HostGuest }
   | { op: 'removeGuest'; owner: string; eventId: string; id: string }
+  | ({ op: 'markTexted'; owner: string } & Texted)
   | { op: 'eraseHost'; owner: string };
+
+const GUEST_CALLS = new Set<FakeCall['op']>([
+  'listGuests',
+  'addGuest',
+  'removeGuest',
+  'markTexted',
+]);
 
 /** Stands in for checking Cognito's signature: the token is the host, spelled out. */
 const verifyHost: VerifyHost = async (token) => {
@@ -56,19 +64,24 @@ export function createWorld() {
       const row = guests.get(`${call.eventId}/${call.id}`);
       if (row?.owner === call.owner) guests.delete(`${call.eventId}/${call.id}`);
     }
+    if (call.op === 'markTexted')
+      for (const id of call.ids) {
+        const row = guests.get(`${call.eventId}/${id}`);
+        if (row?.owner === call.owner) row.textedAt = call.textedAt;
+      }
     return {
-      guests: mine(guests, call.owner).map(({ eventId, id, name, phone }) => ({
+      guests: mine(guests, call.owner).map(({ eventId, id, name, phone, textedAt }) => ({
         eventId,
         id,
         name,
         phone,
+        textedAt: textedAt ?? null,
       })),
     };
   };
 
   const answer = (call: FakeCall): HostEvent[] | { guests: HostGuest[] } => {
-    if (call.op === 'listGuests' || call.op === 'addGuest' || call.op === 'removeGuest')
-      return answerGuests(call);
+    if (GUEST_CALLS.has(call.op)) return answerGuests(call);
     if (call.op === 'eraseHost') eraseHost(call.owner);
     const stamp = new Date().toISOString();
     const owned = 'id' in call ? events.get(call.id)?.owner === call.owner : true;

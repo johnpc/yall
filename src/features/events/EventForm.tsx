@@ -65,7 +65,7 @@ export function EventForm({ event: original, next = false }: FormProps) {
         onIonChange={(event) => change('showGuestList')(event.detail.checked)}
         justify="space-between"
       >
-        Guests can see who’s going
+        Guests can see the guest list
       </IonToggle>
       {problem && <p role="alert">{problem}</p>}
       <IonButton type="submit" expand="block" disabled={isSaving}>

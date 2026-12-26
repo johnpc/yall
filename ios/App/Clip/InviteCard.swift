@@ -49,6 +49,7 @@ struct InviteCard: View {
             if invite.showGuestList, invite.goingCount > 0 {
                 Label("\(invite.goingCount) going", systemImage: "person.2")
             }
+            if invite.showGuestList { EveryoneList(invite: invite) }
             if live.phase.state == "over", let note = invite.afterNote, !note.isEmpty || invite.afterURL != nil {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("After the party").font(.title3.bold())
@@ -62,10 +63,43 @@ struct InviteCard: View {
             if open {
                 Button("Add to calendar", systemImage: "calendar.badge.plus") { isSavingDate = true }
                     .buttonStyle(FilledButton(fill: colors.accent, text: colors.onAccent))
+                if let link = model.friendLink {
+                    ShareLink(item: link) { Label("Invite a friend", systemImage: "person.badge.plus") }
+                        .buttonStyle(FilledButton(fill: colors.ink, text: colors.background))
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
+    }
+}
+
+/// Every name, one tap away: who's going and who might.
+private struct EveryoneList: View {
+    let invite: Invite
+
+    var body: some View {
+        let maybes = invite.maybes ?? []
+        if !invite.guests.isEmpty || !maybes.isEmpty {
+            DisclosureGroup("See everyone") {
+                VStack(alignment: .leading, spacing: 8) {
+                    names("Going", invite.guests, unnamed: invite.goingCount - invite.guests.count)
+                    names("Maybe", maybes)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+            }
+            .fontWeight(.semibold)
+        }
+    }
+
+    @ViewBuilder
+    private func names(_ title: String, _ names: [String], unnamed: Int = 0) -> some View {
+        if !names.isEmpty {
+            Text(title).font(.headline)
+            ForEach(Array(names.enumerated()), id: \.offset) { Text($0.element).fontWeight(.regular) }
+            if unnamed > 0 { Text("and \(unnamed) more").fontWeight(.regular) }
+        }
     }
 }
 

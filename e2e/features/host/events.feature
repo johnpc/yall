@@ -37,6 +37,18 @@ Feature: Hosting an event
     Then the guest list shows "Sam Lee" as "Going"
     And they can nudge 1 and remind 1
 
+  Scenario: Everyone gets their own text from one tap, and yall remembers
+    Given a new host signs up as "June Park"
+    And they create "Trivia night" at "Our living room" with the "Campfire" look
+    And they add "Sam Lee" at "989-555-0100" to the guest list
+    And they add "Dee Park" at "989-555-0101" to the guest list
+    When they open the event on their iPhone
+    Then one tap texts "Sam Lee, Dee Park" their own links
+    When the shortcut has sent them all
+    Then "Sam Lee" and "Dee Park" are marked as texted, even after a reload
+    When they add "Cy Osei" at "989-555-0102" to the guest list
+    Then one tap texts "Cy Osei" their own links
+
   Scenario: The next one takes the details and the guest list along
     Given a new host signs up as "June Park"
     And they create "Book club" at "Our place" with the "Supper" look

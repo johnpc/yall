@@ -56,6 +56,44 @@ beforeEach(() => {
   Object.assign(Element.prototype, { animate: vi.fn(() => flight) });
 });
 
+describe('inviting a friend', () => {
+  const invite = async () => {
+    document.querySelector<HTMLButtonElement>('#invite-friend')?.click();
+    await settle();
+  };
+
+  it('shares the plain link, never the guest’s personal one', async () => {
+    const share = vi.fn(async () => undefined);
+    Object.assign(navigator, { share });
+    window.history.replaceState(null, '', '/e/x?g=invitedkey01');
+    try {
+      await openPage([]);
+      expect(document.querySelector('#friends')).not.toHaveAttribute('hidden');
+      await invite();
+      expect(share).toHaveBeenCalledWith({ url: `${location.origin}/e/${sampleInvite().slug}` });
+    } finally {
+      Object.assign(navigator, { share: undefined });
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('copies the link where there’s no share sheet, or shows it when that fails', async () => {
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error());
+    Object.assign(navigator, { clipboard: { writeText } });
+    await openPage([]);
+    await invite();
+    expect(text('#friend-state')).toBe('Link copied. Send it to your friend.');
+    await invite();
+    expect(text('#friend-state')).toContain(`/e/${sampleInvite().slug}`);
+  });
+
+  it('stops once the event is canceled', async () => {
+    const canceled = sampleInvite({ canceled: true });
+    await openPage([json({ invite: canceled, reply: null })], canceled);
+    expect(document.querySelector('#friends')).toHaveAttribute('hidden');
+  });
+});
+
 describe('the invite script', () => {
   it('shows who’s going and restores this guest’s reply', async () => {
     await openPage([json({ invite: sampleInvite(), reply: saved })]);
@@ -256,6 +294,22 @@ describe('a guest the server remembers', () => {
     await started;
     expect(name()).toBe('Sam');
   });
+});
+
+it('lists everyone who’s going or might, and no one when the host keeps it private', async () => {
+  const invite = sampleInvite({ maybes: ['Cy Park'] });
+  await openPage([json({ invite, reply: null })]);
+  const everyone = () => document.querySelector('#everyone');
+  expect(everyone()).not.toHaveAttribute('hidden');
+  expect([...document.querySelectorAll('#everyone li')].map((li) => li.textContent)).toEqual([
+    'Ana Ruiz',
+    'Ben Osei',
+    'and 1 more',
+    'Cy Park',
+  ]);
+  const hidden = sampleInvite({ showGuestList: false, guests: [], maybes: [] });
+  await openPage([json({ invite: hidden, reply: null })]);
+  expect(everyone()).toHaveAttribute('hidden');
 });
 
 it('shortens a long guest list', () => {

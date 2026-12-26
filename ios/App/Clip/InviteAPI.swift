@@ -27,6 +27,11 @@ struct InviteAPI {
         self.token = token
     }
 
+    /// The invite without the host's personal key, for passing on: a friend must not reply as this guest.
+    var plainLink: URL? {
+        URL(string: "/e/\(slug)", relativeTo: link)?.absoluteURL
+    }
+
     func poster(version: Int) -> URL? {
         URL(string: "/og/\(slug)/\(version).png", relativeTo: link)
     }

@@ -122,6 +122,49 @@ Then(
     await expect(row.getByText(status, { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
   },
 );
+When('they open the event on their iPhone', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone)' }),
+  );
+  await page.reload();
+});
+Then('one tap texts {string} their own links', async ({ page, world }, names: string) => {
+  const { guests } = await (
+    await page.request.post('/fake', { data: { op: 'listGuests', owner: world.owner } })
+  ).json();
+  const expected = names
+    .split(', ')
+    .map((name) => guests.find((g: { name: string }) => g.name === name));
+  const count = `Text ${expected.length} ${expected.length === 1 ? 'invite' : 'invites'}`;
+  const button = shown(page).locator('ion-button', { hasText: count });
+  await expect(button).toBeVisible();
+  const link = new URL((await button.getAttribute('href')) ?? '');
+  expect(link.protocol).toBe('shortcuts:');
+  const { texts } = JSON.parse(link.searchParams.get('text') ?? '');
+  expect(texts.map((t: { phone: string }) => t.phone)).toEqual(expected.map((g) => g.phone));
+  for (const [index, guest] of expected.entries())
+    expect(texts[index].text).toContain(`/e/${world.slug}?g=${guest.id}`);
+  world.back = link.searchParams.get('x-success') ?? '';
+});
+When('the shortcut has sent them all', async ({ page, world }) => page.goto(world.back));
+Then(
+  '{string} and {string} are marked as texted, even after a reload',
+  async ({ page }, first: string, second: string) => {
+    const both = async () => {
+      for (const name of [first, second])
+        await expect(
+          shown(page)
+            .locator('.guest-list li', { hasText: name })
+            .getByText(/^Texted /),
+        ).toBeVisible();
+    };
+    await both();
+    await page.evaluate(() => localStorage.removeItem('yall:cache'));
+    await page.reload();
+    await both();
+  },
+);
+
 Then('they can nudge {int} and remind {int}', async ({ page }, nudge: number, remind: number) => {
   await expect(
     page.getByRole('button', { name: `Nudge ${nudge} who haven’t replied` }),

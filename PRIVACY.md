@@ -19,7 +19,9 @@ December 26, 2026.
   system's contact picker, so yall never reads your address book and asks for no Contacts
   permission: it receives only the name and first number of each person you tap. yall never sends
   texts: "Text", "Nudge" and "Remind" open your own Messages app with the message filled in, and
-  only you decide whether to send it.
+  only you decide whether to send it. "Text invites" hands your guests' numbers and messages to a
+  shortcut you add to Apple's Shortcuts app, which sends them from your own phone. yall remembers
+  when you texted each guest, so you don't text them twice.
 - **The muse**: when you tap "Write the details" or "Draw a banner", the event's title, time, place,
   your notes and the vibe you picked are sent to a language model (Anthropic Claude, via Amazon
   Bedrock) or an image model (Google Gemini) to produce the text or picture. Nothing else is sent,
@@ -35,8 +37,9 @@ December 26, 2026.
 
 - **No account.** Opening a link creates nothing. Replying stores what you type: your name, your
   answer, how many you're bringing and their names if you give them, and a note to the host. The
-  host sees all of it; other guests see only first names of who's going, and only if the host turned
-  that on. If the host put you on their guest list, your name and phone number came from them, and
+  host sees all of it; other guests see the names of everyone who's going or might, the people they're
+  bringing included, and only if the host left that on. They never see notes, who can't make it, or
+  who hasn't answered. If the host put you on their guest list, your name and phone number came from them, and
   a reply through your personal link is matched to that entry.
 - **Remembering you**: so you type your name once and can change a reply later, your browser keeps
   the name you last replied with and a random secret, in two cookies only yall can read, for up to

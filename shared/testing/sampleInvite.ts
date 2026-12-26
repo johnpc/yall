@@ -21,5 +21,6 @@ export const sampleInvite = (change: Partial<Invite> = {}): Invite => ({
   showGuestList: true,
   goingCount: 3,
   guests: ['Ana Ruiz', 'Ben Osei'],
+  maybes: [],
   ...change,
 });

@@ -65,6 +65,10 @@ struct Invite: Decodable {
     let version: Int
     let showGuestList: Bool
     let goingCount: Int
+    /// Names of who's going and who might; empty when the host keeps the list private.
+    let guests: [String]
+    /// Servers from before the full list send none.
+    let maybes: [String]?
     /// What the host left for after the party; servers from before the feature send neither.
     let afterNote: String?
     let afterLink: String?

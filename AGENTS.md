@@ -63,6 +63,16 @@ link to it.
   picker in the iOS app (`ios/App/App/ContactPickerPlugin.swift`, `CNContactPickerViewController`,
   multi-select, no Contacts permission: the app sees only what the host taps) and the Contact
   Picker API in Chrome on Android; elsewhere the button is hidden (`src/features/guests/contacts.ts`).
+- **Texting everyone at once** goes through an Apple Shortcut, because iOS lets no app send a text by
+  itself. `textEveryoneLink` (`src/features/guests/batch.ts`) hands `yall-texts` one text per guest
+  who hasn't had one (`untexted` in `shared/roster.ts`); it sends them in order and calls back, to
+  `yall://events/<id>?texted=…` in the iOS app and the page's own address on the web. Only then does
+  `useTextedReturn` set `Guest.textedAt`. The host can correct any guest by tapping their "Texted"
+  line. The shortcut is built and signed by `scripts/build-shortcut.mjs` on a signed-in Mac and
+  committed as `public/yall-texts.shortcut`; it refuses texts without a yall invite link, since any
+  page can ask iOS to run it. Hosts install it once, so keep what it takes stable.
+- **Guests invite friends** with the invite's own link (`guest/friends.ts`, `ShareLink` in the Clip),
+  never the address on screen: that may be a personal link, and the friend would reply as someone else.
 - The invite script's reply sheet reports refusals by key (`MESSAGES` in `guest/replies.ts`). A
   refusal in `CLOSES_INVITE` means the page is out of date, so the sheet asks for a live refresh.
 - **Guests are remembered by cookie** (`server/guestIdentity.ts`): name and token, HttpOnly, renewed on
