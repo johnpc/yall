@@ -5,7 +5,8 @@
  *   .amplify-hosting/compute/default   the Node server
  *   .amplify-hosting/deploy-manifest.json
  */
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const OUT = '.amplify-hosting';
 const COMPUTE = `${OUT}/compute/default`;
@@ -23,6 +24,12 @@ for (const name of readdirSync('node_modules/@resvg')) {
 }
 writeFileSync(`${COMPUTE}/package.json`, JSON.stringify({ type: 'module' }));
 
+// For the iOS build (scripts/live-config.mjs). Everything here already ships in the web bundle;
+// `custom` (tables, roles) is the server's own business and stays out.
+const { custom: _server, ...outputs } = JSON.parse(readFileSync('amplify_outputs.json', 'utf8'));
+const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+writeFileSync(`${OUT}/static/app-config.json`, JSON.stringify({ commit, outputs }));
+
 const server = { kind: 'Compute', src: 'default' };
 const paths = ['/e/*', '/og/*', '/b/*', '/api/*', '/.well-known/*'];
 writeFileSync(
@@ -33,6 +40,7 @@ writeFileSync(
       framework: { name: 'hono', version: '5.0.0' },
       routes: [
         ...paths.map((path) => ({ path, target: server })),
+        { path: '/app-config.json', target: { kind: 'Static', cacheControl: 'no-store' } },
         // Hashed names, so a browser can keep them for good.
         {
           path: '/assets/*',

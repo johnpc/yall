@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { Draft } from './draft';
+import { useChoice } from '../../lib/useChoice';
+import { detailsFrom, type ChangeDraft, type Draft } from './draft';
 import { makeBanner, writeDetails } from './museApi';
 import { eventWhen } from './summary';
-import { detailsFrom } from './draft';
 
-export const VIBES = [
+const VIBES = [
   ['hype', 'Hype'],
   ['chill', 'Chill'],
   ['cozy', 'Cozy'],
@@ -13,36 +13,48 @@ export const VIBES = [
   ['family', 'Family'],
 ] as const;
 
-/** The host's muse: pick a vibe, then have the details written or a banner drawn. */
-export function useMuse(
-  draft: Draft,
-  change: <K extends keyof Draft>(key: K) => (v: Draft[K]) => void,
-) {
-  const [vibe, setVibe] = useState('');
-  const title = draft.title.trim() || 'a get-together';
-  const write = useMutation({
-    mutationFn: () =>
-      writeDetails({
-        title,
-        vibe,
-        when: eventWhen(detailsFrom(draft)),
-        place: [draft.locationName, draft.address].filter(Boolean).join(', '),
-        callLink: draft.callLink,
-        hints: draft.description,
-      }),
-    onSuccess: (description) => change('description')(description),
-  });
-  const draw = useMutation({
-    mutationFn: () => makeBanner(title, vibe, draft.theme),
-    onSuccess: (key) => change('bannerKey')(key),
-  });
+/** Asks for a vibe, then has the muse make something in it. */
+function useMuse(title: string, make: (vibe: string) => Promise<void>) {
+  const choose = useChoice();
+  const [needsName, setNeedsName] = useState(false);
+  // The button shows its own message, so no toast.
+  const work = useMutation({ mutationFn: make, meta: { inline: true } });
+  const start = () => {
+    const isUnnamed = !title.trim();
+    setNeedsName(isUnnamed);
+    if (!isUnnamed) choose({ header: 'What’s the vibe?', options: VIBES, onPick: work.mutate });
+  };
+  const isUnnamed = needsName && !title.trim();
   return {
-    vibe,
-    setVibe,
-    write: () => write.mutate(),
-    draw: () => draw.mutate(),
-    isWriting: write.isPending,
-    isDrawing: draw.isPending,
-    clearBanner: () => change('bannerKey')(''),
+    start,
+    isBusy: work.isPending,
+    problem: isUnnamed ? 'Give your event a name first.' : (work.error?.message ?? ''),
   };
 }
+
+/** Writes the details from the event and whatever the host has typed, which stays one tap away. */
+export function useDetailsMuse(draft: Draft, change: ChangeDraft) {
+  const [own, setOwn] = useState('');
+  const muse = useMuse(draft.title, async (vibe) => {
+    const description = await writeDetails({
+      title: draft.title.trim(),
+      vibe,
+      when: eventWhen(detailsFrom(draft)),
+      place: [draft.locationName, draft.address].filter(Boolean).join(', '),
+      callLink: draft.callLink,
+      hints: own || draft.description,
+    });
+    setOwn(own || draft.description);
+    change('description')(description);
+  });
+  const restore = () => {
+    change('description')(own);
+    setOwn('');
+  };
+  return { ...muse, hasOwn: own !== '', restore };
+}
+
+export const useBannerMuse = (draft: Draft, change: ChangeDraft) =>
+  useMuse(draft.title, async (vibe) =>
+    change('bannerKey')(await makeBanner(draft.title.trim(), vibe, draft.theme)),
+  );

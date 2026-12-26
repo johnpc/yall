@@ -25,6 +25,7 @@
     "sandbox": "ampx sandbox --profile personal",
     "build:hosting": "npm run build && node scripts/package-hosting.mjs",
     "typecheck": "tsc && tsc --noEmit -p amplify/tsconfig.json",
+    "outputs:live": "node scripts/live-config.mjs",
     "outputs:fake": "test -f amplify_outputs.json || cp e2e/fake/amplify_outputs.fake.json amplify_outputs.json",
     "check:lock": "npm ci --dry-run --ignore-scripts --loglevel=error > /dev/null"
   },

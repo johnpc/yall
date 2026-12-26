@@ -107,7 +107,10 @@ link to it.
   builds both products and must launch the app, never the clip (fixed in ci-workflows v1.3.2).
   TestFlight: internal group "yall team" has access to every build. It needs these repo
   secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT`, `TEAM_ID`, `CI_KEYCHAIN_PASSWORD`,
-  `DEPLOY_PAT`, `AMPLIFY_OUTPUTS_BASE64` (the deployed backend's `amplify_outputs.json`, base64).
+  `DEPLOY_PAT`.
+- The app's backend config comes from the live site (`npm run outputs:live`): the build waits until
+  yall.jpc.io runs the same commit. Never go back to a stored copy. The client only knows the
+  functions and fields in that file, so a stale one breaks new features silently.
 - App IDs: `com.johncorser.yall` (app) and `com.johncorser.yall.Clip`, registered in the Developer
   portal as an **App Clip** whose parent is the app. That type is what gives its profiles
   `parent-application-identifiers`; a plain App ID with "On Demand Install Capable" ticked does not,

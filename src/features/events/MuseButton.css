@@ -1,0 +1,13 @@
+.muse-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+}
+.muse-actions ion-button {
+  min-height: 2.75rem;
+  margin: 0;
+}
+.muse p {
+  margin: 0.5rem 0 0;
+}

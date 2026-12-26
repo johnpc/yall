@@ -1,9 +1,9 @@
 import { Field } from '../../components/Field';
-import type { Draft } from './draft';
+import type { ChangeDraft, Draft } from './draft';
 
 interface PlaceFieldsProps {
   draft: Draft;
-  change: <K extends keyof Draft>(key: K) => (value: Draft[K]) => void;
+  change: ChangeDraft;
 }
 
 /** Where it is, and how to join from afar. Both optional, both allowed at once. */

@@ -17,6 +17,8 @@ export interface Draft {
   showGuestList: boolean;
 }
 
+export type ChangeDraft = <Key extends keyof Draft>(key: Key) => (value: Draft[Key]) => void;
+
 const HOUR = 3_600_000;
 
 /** Next Saturday evening, a week out if today is Saturday. */

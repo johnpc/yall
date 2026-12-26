@@ -11,3 +11,7 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+.field-group {
+  display: grid;
+  gap: 0.75rem;
+}

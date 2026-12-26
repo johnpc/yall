@@ -58,10 +58,14 @@ When(
   async ({ page }, vibe: string) => {
     await page.getByText('Create an event').click();
     await page.getByLabel('Event name').fill('Lights out');
-    await page.getByRole('radio', { name: vibe }).click();
+    const pickVibe = () =>
+      page.locator('ion-action-sheet').getByText(vibe, { exact: true }).click();
     await page.getByText('Write the details').click();
+    await pickVibe();
     await expect(page.getByLabel('Details (optional)')).toHaveValue(/Lights out: .+/);
+    await expect(page.locator('ion-action-sheet')).toHaveCount(0);
     await page.getByText('Draw a banner').click();
+    await pickVibe();
     await expect(page.locator('.invite-card-banner')).toBeVisible();
   },
 );

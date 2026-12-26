@@ -15,6 +15,13 @@ vi.mock('../../lib/useConfirm', () => ({
   },
 }));
 
+vi.mock('../../lib/useChoice', () => ({
+  useChoice:
+    () =>
+    ({ onPick }: { onPick: (id: string) => void }) =>
+      onPick('hype'),
+}));
+
 const event = sampleEvent();
 
 beforeEach(() => {
@@ -173,25 +180,48 @@ describe('the event form', () => {
     });
   });
 
-  it('lets the muse write the details and draw a banner in a vibe', async () => {
+  it('writes the details in a vibe, and gives the host’s own words back', async () => {
     const write = vi.spyOn(museApi, 'writeDetails').mockResolvedValue('Loud and late.');
+    renderApp('/new');
+    await screen.findByText('Look');
+    typeInto('Event name', 'NYE');
+    typeInto('Details (optional)', 'Bring ice');
+    await tap('Rewrite the details');
+    const details = screen.getByLabelText('Details (optional)');
+    await waitFor(() => expect(details).toHaveValue('Loud and late.'));
+    expect(write.mock.calls[0]?.[0]).toMatchObject({
+      title: 'NYE',
+      vibe: 'hype',
+      hints: 'Bring ice',
+    });
+    await tap('Put mine back');
+    await waitFor(() => expect(details).toHaveValue('Bring ice'));
+  });
+
+  it('draws a banner and removes it', async () => {
     const draw = vi.spyOn(museApi, 'makeBanner').mockResolvedValue('banners/abc.png');
     renderApp('/new');
     await screen.findByText('Look');
-    expect(screen.getByText('Write the details').closest('ion-button')).toHaveAttribute('disabled');
     typeInto('Event name', 'NYE');
-    await tap('Hype');
-    await tap('Write the details');
-    await waitFor(() =>
-      expect(screen.getByLabelText('Details (optional)')).toHaveValue('Loud and late.'),
-    );
-    expect(write.mock.calls[0]?.[0]).toMatchObject({ title: 'NYE', vibe: 'hype' });
     await tap('Draw a banner');
     const banner = await screen.findByRole('presentation');
     expect(banner).toHaveAttribute('src', expect.stringContaining('/b/abc.png'));
     expect(draw).toHaveBeenCalledWith('NYE', 'hype', 'supper');
-    await tap('Back to the drawn look');
+    await tap('Remove banner');
     await waitFor(() => expect(screen.queryByRole('presentation')).not.toBeInTheDocument());
+  });
+
+  it('says what’s wrong beside the button: no name yet, or the muse failed', async () => {
+    const draw = vi.spyOn(museApi, 'makeBanner').mockRejectedValue(new Error('Couldn’t draw.'));
+    renderApp('/new');
+    await screen.findByText('Look');
+    await tap('Draw a banner');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Give your event a name first.');
+    expect(draw).not.toHaveBeenCalled();
+    typeInto('Event name', 'NYE');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await tap('Draw a banner');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t draw.');
   });
 
   it('says so under the button when the server refuses the new event', async () => {

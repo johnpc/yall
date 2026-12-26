@@ -28,9 +28,9 @@ jobs:
       bundle-id: com.johncorser.yall
       archive-name: yall
       ref: main
-      # The host app signs in to Cognito and reads AppSync, so the native build
-      # carries the deployed backend's config, never the fake one.
-      amplify-outputs-path: amplify_outputs.json
+      # The backend's config, fetched from the live site once it runs this commit. Never a
+      # stored copy: one went stale and shipped an app without the muse.
+      config-command: npm run outputs:live
       # Only what ends up in the native app: the host bundle, the shells, the backend
       # config. Server, invite page and docs changes don't need a new build.
       change-paths: ^(src/|shared/|public/|ios/|amplify/|index\.html|package(-lock)?\.json|capacitor\.config\.ts|vite\.config\.ts|\.github/workflows/ios-deploy\.yml)

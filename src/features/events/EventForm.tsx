@@ -1,13 +1,13 @@
-import { IonButton, IonTextarea, IonToggle } from '@ionic/react';
+import { IonButton, IonToggle } from '@ionic/react';
 import { Field } from '../../components/Field';
+import { DetailsField } from './DetailsField';
 import type { HostEvent } from './eventsApi';
 import { bannerUrl } from '../../lib/inviteLink';
 import { InviteCard } from './InviteCard';
-import { MuseBar } from './MuseBar';
+import { LookFields } from './LookFields';
 import { PlaceFields } from './PlaceFields';
 import { eventWhen } from './summary';
 import { detailsFrom, draftProblem } from './draft';
-import { ThemePicker } from './ThemePicker';
 import { useEventEditor } from './useEventEditor';
 import './EventForm.css';
 
@@ -29,8 +29,6 @@ export function EventForm({ event: original }: { event?: HostEvent }) {
         title={draft.title || 'Your event'}
         when={isTimed ? eventWhen(detailsFrom(draft, original)) : 'Pick a time'}
       />
-      <ThemePicker value={draft.theme} onChange={change('theme')} />
-      <MuseBar draft={draft} change={change} />
       <Field
         label="Event name"
         value={draft.title}
@@ -38,6 +36,7 @@ export function EventForm({ event: original }: { event?: HostEvent }) {
         maxlength={80}
         placeholder="Sunday supper"
       />
+      <LookFields draft={draft} change={change} />
       <Field
         label="Hosted by"
         value={draft.hostName}
@@ -54,17 +53,7 @@ export function EventForm({ event: original }: { event?: HostEvent }) {
         <Field label="Ends" type="datetime-local" value={draft.ends} onChange={change('ends')} />
       </div>
       <PlaceFields draft={draft} change={change} />
-      <IonTextarea
-        className="field"
-        fill="solid"
-        label="Details (optional)"
-        labelPlacement="stacked"
-        helperText="Web addresses become links"
-        autoGrow
-        maxlength={1000}
-        value={draft.description}
-        onIonInput={(event) => change('description')(event.detail.value ?? '')}
-      />
+      <DetailsField draft={draft} change={change} />
       <IonToggle
         checked={draft.showGuestList}
         onIonChange={(event) => change('showGuestList')(event.detail.checked)}
