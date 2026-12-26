@@ -76,3 +76,8 @@ export async function confirmReset(
 export async function signOut(): Promise<void> {
   await friendly(cognito.signOut());
 }
+
+/** Removes the sign-in itself. The caller deletes the host's events first. */
+export async function deleteAccount(): Promise<void> {
+  await friendly(cognito.deleteUser());
+}

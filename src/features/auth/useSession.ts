@@ -19,14 +19,14 @@ export function useSession() {
   };
 }
 
+/** Forgets everything on this device and starts over at the front door. */
+export async function leave(client: ReturnType<typeof useQueryClient>): Promise<void> {
+  client.clear();
+  await persistOptions.persister.removeClient();
+  window.location.assign('/');
+}
+
 export function useSignOut() {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: signOut,
-    onSuccess: async () => {
-      client.clear();
-      await persistOptions.persister.removeClient();
-      window.location.assign('/');
-    },
-  });
+  return useMutation({ mutationFn: signOut, onSuccess: () => leave(client) });
 }

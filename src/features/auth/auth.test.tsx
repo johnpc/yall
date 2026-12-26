@@ -1,11 +1,15 @@
 import * as cognito from 'aws-amplify/auth';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
 import * as eventsApi from '../events/eventsApi';
+import { sampleEvent } from '../../testing/sampleEvent';
 
 vi.mock('../../lib/backend', () => ({ backend: {} }));
 vi.mock('aws-amplify/auth');
+vi.mock('../../lib/useConfirm', () => ({
+  useConfirm: () => (question: { onConfirm: () => void }) => question.onConfirm(),
+}));
 const auth = vi.mocked(cognito, { partial: true, deep: true });
 
 const payload = { sub: 'sub', 'cognito:username': 'sub', name: 'June', email: 'june@example.com' };
@@ -108,6 +112,19 @@ it('remembers the device once someone signs in', async () => {
   submitForm();
   expect(await screen.findByText('Who’s coming over?')).toBeInTheDocument();
   expect(localStorage.getItem('yall:returning')).toBe('1');
+});
+
+it('deletes the account from settings: every event first, then the sign-in', async () => {
+  beSignedIn();
+  vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([sampleEvent()]);
+  const remove = vi.spyOn(eventsApi, 'deleteEvent').mockResolvedValue();
+  renderApp('/settings');
+  fireEvent.click(await screen.findByText('Delete account', { selector: 'ion-button' }));
+  await waitFor(() => expect(auth.deleteUser).toHaveBeenCalled());
+  expect(remove).toHaveBeenCalledWith(expect.objectContaining({ id: 'event-1' }));
+  expect(remove.mock.invocationCallOrder[0]).toBeLessThan(
+    auth.deleteUser.mock.invocationCallOrder[0] ?? 0,
+  );
 });
 
 it('signs out from settings', async () => {

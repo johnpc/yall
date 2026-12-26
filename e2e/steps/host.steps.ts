@@ -72,6 +72,18 @@ Then('the invite opens with the banner and the muse’s details', async ({ page,
   expect(await banner.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('.about')).toContainText('Lights out:');
 });
+When('they delete their account', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.getByText(/Welcome back|Invites worth opening/)).toBeVisible({
+    timeout: 20_000,
+  });
+});
+Then('the invite link is dead', async ({ page, world }) => {
+  await page.goto(`/e/${world.slug}`);
+  await expect(page.getByText('No invite here')).toBeVisible();
+});
 Then('the invite offers {string}', async ({ page }, text: string) => {
   await expect(page.getByRole('link', { name: text })).toBeVisible();
 });

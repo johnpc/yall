@@ -19,6 +19,12 @@ Feature: Hosting an event
     And they create the event
     Then the invite opens with the banner and the muse’s details
 
+  Scenario: A host deletes their account
+    Given a new host signs up as "June Park"
+    And they create "Last supper" at "Our place" with the "Supper" look
+    When they delete their account
+    Then the invite link is dead
+
   Scenario: Replies arrive on their own
     Given a new host signs up as "June Park"
     And they create "Lake day" at "Independence Lake" with the "Splash" look

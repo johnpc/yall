@@ -26,3 +26,4 @@ export async function signIn(email: string): Promise<boolean> {
 export const requestReset = async () => undefined;
 export const confirmReset = async () => undefined;
 export const signOut = async () => localStorage.removeItem(KEY);
+export const deleteAccount = async () => localStorage.removeItem(KEY);

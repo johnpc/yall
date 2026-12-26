@@ -17,7 +17,8 @@ import './SettingsPage.css';
 const LABELS = { system: 'System', light: 'Light', dark: 'Dark' } as const;
 
 export function SettingsPage() {
-  const { appearance, appearances, chooseAppearance, email, signOut } = useSettings();
+  const { appearance, appearances, chooseAppearance, email, signOut, deleteAccount, isErasing } =
+    useSettings();
   return (
     <IonPage>
       <IonHeader className="ion-no-border">
@@ -48,6 +49,15 @@ export function SettingsPage() {
             <p>{email}</p>
             <IonButton fill="outline" onClick={signOut}>
               Sign out
+            </IonButton>
+          </section>
+          <section>
+            <h2>Delete account</h2>
+            <p className="muted">
+              Deletes every event you made, every reply to them, and your sign-in.
+            </p>
+            <IonButton fill="clear" color="danger" disabled={isErasing} onClick={deleteAccount}>
+              Delete account
             </IonButton>
           </section>
         </div>
