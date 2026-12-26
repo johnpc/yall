@@ -119,6 +119,12 @@ link to it.
 - The invite page adds the App Clip card only when the server has `APPLE_APP_STORE_ID`. Leave it
   unset until the app is live on the App Store: the card points at a store listing.
 
+## Adding a package
+
+`npm install <pkg>` can drop nested Amplify CDK entries that `npm ci` insists on, which fails CI and
+the hosted build. Run `npm install --package-lock-only` afterwards. `npm run check:lock` (part of
+`npm run quality`) catches it.
+
 ## Done means
 
 1. A Gherkin scenario in `e2e/features/` and unit tests beside the code.

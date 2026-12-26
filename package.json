@@ -19,13 +19,14 @@
     "check:halstead": "node scripts/check-halstead.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "quality": "npm run lint && npm run format:check && npm run check:lines && npm run check:dead && npm run check:dup && npm run check:halstead && npm run check:features && npm run test:coverage && npm run crap && npm run build",
+    "quality": "npm run check:lock && npm run lint && npm run format:check && npm run check:lines && npm run check:dead && npm run check:dup && npm run check:halstead && npm run check:features && npm run test:coverage && npm run crap && npm run build",
     "prepare": "husky",
     "dev:fake": "E2E_FAKE=1 vite",
     "sandbox": "ampx sandbox --profile personal",
     "build:hosting": "npm run build && node scripts/package-hosting.mjs",
     "typecheck": "tsc && tsc --noEmit -p amplify/tsconfig.json",
-    "outputs:fake": "test -f amplify_outputs.json || cp e2e/fake/amplify_outputs.fake.json amplify_outputs.json"
+    "outputs:fake": "test -f amplify_outputs.json || cp e2e/fake/amplify_outputs.fake.json amplify_outputs.json",
+    "check:lock": "npm ci --dry-run --ignore-scripts --loglevel=error > /dev/null"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.4.2",
