@@ -37,8 +37,8 @@ link to it.
   `eventPhase` (the same, or canceled), `isOpen` (taking replies) and `describePhase` (the invite's
   banner) are the only way to ask where an event is in its life. The server decides refusals with it,
   the invite script re-derives it from live data so a cached page closes itself, and the host app
-  sorts and gates with it. Never compare `endsAt` to the clock anywhere else. The App Clip's
-  `Invite.takesReplies` mirrors `isOpen` in Swift; change both or neither.
+  sorts and gates with it. Never compare `endsAt` to the clock anywhere else. The App Clip never
+  works it out: `/api/invites/:slug` answers `phase` (`state`, `open`, `label`) and the Clip shows it.
 - **Headcount comes from `shared/headcount.ts`.** A reply speaks for `partySize` people and may
   name the others in `guests`. `people()` lists everyone once: a person's own reply outranks being
   listed by someone else (matched by normalised full name), so a friend who was brought along and
@@ -96,6 +96,12 @@ link to it.
   Anyone may register a client, so that list is the security boundary. Adding an app means adding its
   exact callback there.
 - Codes and tokens are stored as hashes in the `Grants` table, which nothing but the server can reach.
+- **Rate limits count in the `Quota` table** (`server/quota.ts`): one row per key and window, one
+  conditional `UpdateItem`, expired by TTL. `/oauth/register` and `/oauth/token` allow
+  `OAUTH_PER_MINUTE` per address (`x-forwarded-for`; "local" without a proxy), answering 429
+  `slow_down`. The muse allows `MUSE_DAILY` calls per host per day (`shared/muse.ts`) and refuses
+  with `MUSE_RESTING`, the one muse error the app shows word for word. The fake tables count too,
+  so the acceptance test hammers a real limiter.
 - Tools take local time plus an IANA zone. Don't accept offsets: models get them wrong around DST.
 - There is no delete tool, on purpose.
 

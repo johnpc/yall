@@ -9,6 +9,7 @@ struct InviteCard: View {
 
     private var invite: Invite { live.invite }
     private var colors: InviteColors { InviteColors(live.palette) }
+    private var open: Bool { live.phase.open }
 
     var body: some View {
         ScrollView {
@@ -21,7 +22,7 @@ struct InviteCard: View {
         .background(colors.background)
         .foregroundStyle(colors.ink)
         .safeAreaInset(edge: .bottom) {
-            if invite.takesReplies {
+            if open {
                 ReplyBar(reply: model.reply, colors: colors) { status in
                     draft = model.reply ?? Reply(name: GuestToken.name)
                     draft?.status = status
@@ -35,9 +36,7 @@ struct InviteCard: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 20) {
-            if !invite.takesReplies {
-                Text(invite.canceled ? "This event is canceled" : "This event has ended").font(.title3.bold())
-            }
+            Text(live.phase.label).font(open ? .headline : .title3.bold())
             Label(invite.when, systemImage: "calendar").font(.title3.weight(.semibold))
             if !invite.place.isEmpty {
                 Label(invite.place, systemImage: "mappin.and.ellipse").font(.title3)
@@ -50,7 +49,7 @@ struct InviteCard: View {
             if invite.showGuestList, invite.goingCount > 0 {
                 Label("\(invite.goingCount) going", systemImage: "person.2")
             }
-            if invite.takesReplies {
+            if open {
                 Button("Add to calendar", systemImage: "calendar.badge.plus") { isSavingDate = true }
                     .buttonStyle(FilledButton(fill: colors.accent, text: colors.onAccent))
             }

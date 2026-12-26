@@ -4,6 +4,7 @@ import { createGrants } from '../../server/connect/grants';
 import type { VerifyHost } from '../../server/connect/host';
 import { createHostEvents } from '../../server/hostEvents';
 import { createInviteStore } from '../../server/inviteStore';
+import { dynamoQuota } from '../../server/quota';
 import { toRsvp } from '../../server/items';
 import { fakeTables } from './tables';
 
@@ -104,6 +105,7 @@ export function createWorld() {
     events: createHostEvents(db, names),
     grants: createGrants(db, 'grants'),
     verifyHost,
+    quota: dynamoQuota(db, 'quota'),
   };
   return { answer, store: createInviteStore(db, names), mcp };
 }

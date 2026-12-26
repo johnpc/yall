@@ -67,7 +67,6 @@ struct Invite: Decodable {
     let goingCount: Int
 
     var place: String { [locationName, address].filter { !$0.isEmpty }.joined(separator: ", ") }
-    var takesReplies: Bool { !canceled && endsAt > .now }
 
     /// "Saturday, January 16, 7:00 PM EST", on the event's own clock.
     var when: String {
@@ -102,9 +101,20 @@ struct Palette: Decodable {
     let onAccent: String
 }
 
+/// Where the event is in its life, as the server decided it (`shared/phase.ts`): the Clip only shows it.
+struct InvitePhase: Decodable {
+    /// upcoming, happening, over or canceled.
+    let state: String
+    /// Whether replies are still taken.
+    let open: Bool
+    /// The line above the details: how soon it is, or why it's closed.
+    let label: String
+}
+
 /// What `GET /api/invites/:slug` answers.
 struct LiveInvite: Decodable {
     let invite: Invite
     let reply: Reply?
     let palette: Palette
+    let phase: InvitePhase
 }

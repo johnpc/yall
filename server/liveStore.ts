@@ -6,6 +6,7 @@ import { createGrants } from './connect/grants';
 import { cognitoHosts } from './connect/host';
 import { createHostEvents } from './hostEvents';
 import { createInviteStore } from './inviteStore';
+import { dynamoQuota, unlimited } from './quota';
 
 /** The deployed tables, reached with whatever role the server runs as. */
 const connect = () =>
@@ -16,10 +17,13 @@ export const liveStore = () => createInviteStore(connect(), outputs.custom);
 export function liveMcp() {
   const { aws_region, user_pool_id, user_pool_client_id } = outputs.auth;
   const db = connect();
+  // A backend from before rate limits has no counter table.
+  const custom: Record<string, string | undefined> = outputs.custom;
   return {
     events: createHostEvents(db, outputs.custom),
     grants: createGrants(db, outputs.custom.grantTable),
     verifyHost: cognitoHosts(aws_region, user_pool_id, user_pool_client_id),
+    quota: custom.quotaTable ? dynamoQuota(db, custom.quotaTable) : unlimited,
   };
 }
 

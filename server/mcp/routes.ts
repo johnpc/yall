@@ -30,7 +30,7 @@ const metadataFor = (origin: string) => ({
 });
 
 /** Mounts `/mcp`, the OAuth endpoints behind it and the documents that lead clients to them. */
-export function mountMcp(app: Hono, { events, grants, verifyHost }: McpOptions): void {
+export function mountMcp(app: Hono, { events, grants, verifyHost, quota }: McpOptions): void {
   const describe = (c: Context) => {
     const origin = originOf(c);
     const options = {
@@ -48,7 +48,7 @@ export function mountMcp(app: Hono, { events, grants, verifyHost }: McpOptions):
     c.redirect('/.well-known/oauth-protected-resource/mcp'),
   );
   app.all('/.well-known/oauth-authorization-server', describe);
-  app.route('/oauth', connectRoutes({ grants, verifyHost }));
+  app.route('/oauth', connectRoutes({ grants, verifyHost, quota }));
 
   const verify = async (token: string, resource: URL): Promise<AuthInfo> => {
     const grant = await grants.findAccess(token);

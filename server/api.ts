@@ -1,7 +1,8 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
-import { parseRsvp } from '../shared/invite';
+import { parseRsvp, type Invite } from '../shared/invite';
 import type { Json } from '../shared/json';
+import { describePhase, eventPhase, isOpen } from '../shared/phase';
 import { themeFor } from '../shared/themes';
 import { readGuest, rememberGuest } from './guestIdentity';
 import type { InviteStore, Refusal } from './inviteStore';
@@ -19,8 +20,14 @@ const guestKey = (c: Context): string | undefined => {
   return /^[a-z0-9]{12}$/.test(key) ? key : undefined;
 };
 
+/** Where the event is, decided here so the Clip renders it instead of working it out in Swift. */
+function phaseOf(invite: Invite, now: Date) {
+  const state = eventPhase(invite, now);
+  return { state, open: isOpen(state), label: describePhase(invite, now) };
+}
+
 /** The invite as it is now, this guest's reply to it, and who we remember them as. */
-async function answerLive(c: Context, store: InviteStore, slug: string) {
+async function answerLive(c: Context, store: InviteStore, slug: string, now: () => Date) {
   const guest = readGuest(c);
   const key = guestKey(c);
   const [invite, reply, invited] = await Promise.all([
@@ -33,7 +40,14 @@ async function answerLive(c: Context, store: InviteStore, slug: string) {
   const known = guest && { ...guest, name: guest.name || (reply?.name ?? invited ?? '') };
   if (known) rememberGuest(c, known);
   // The App Clip paints with the palette, so the colours live in one place.
-  return c.json({ invite, reply, guest: known, invited, palette: themeFor(invite.theme) });
+  return c.json({
+    invite,
+    reply,
+    guest: known,
+    invited,
+    palette: themeFor(invite.theme),
+    phase: phaseOf(invite, now()),
+  });
 }
 
 async function takeReply(c: Context, store: InviteStore, slug: string) {
@@ -48,13 +62,13 @@ async function takeReply(c: Context, store: InviteStore, slug: string) {
 }
 
 /** Live invite data and replies, for the invite page and the App Clip. Never cached. */
-export function createApi(store: InviteStore): Hono {
+export function createApi(store: InviteStore, now: () => Date = () => new Date()): Hono {
   const api = new Hono();
   api.use(async (c, next) => {
     await next();
     c.header('cache-control', 'private, no-store');
   });
-  api.get('/invites/:slug', (c) => answerLive(c, store, c.req.param('slug')));
+  api.get('/invites/:slug', (c) => answerLive(c, store, c.req.param('slug'), now));
   api.post('/invites/:slug/rsvp', bodyLimit({ maxSize: 4096 }), (c) =>
     takeReply(c, store, c.req.param('slug')),
   );

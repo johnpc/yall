@@ -68,3 +68,7 @@ Feature: Hosting an event
     And their events list "Dumpling night" under "Coming up"
     When the host disconnects Claude in Settings
     Then Claude can no longer reach their events
+
+  Scenario: An app that hammers the token endpoint is told to slow down
+    When someone asks for tokens again and again
+    Then they are told to slow down within a minute's worth of tries, and never before

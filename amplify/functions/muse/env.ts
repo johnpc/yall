@@ -4,6 +4,8 @@ import type { Json } from '../../../shared/json';
 export interface ResolverEvent {
   info?: { fieldName?: string };
   arguments?: Json;
+  /** The signed-in host, from their verified token. */
+  identity?: { sub?: string };
 }
 
 export const text = (value: Json | undefined): string => (typeof value === 'string' ? value : '');

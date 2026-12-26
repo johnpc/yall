@@ -1,3 +1,4 @@
+import { MUSE_RESTING } from '../../../shared/muse';
 import { backend } from '../../lib/backend';
 
 export interface DetailsBrief {
@@ -17,7 +18,8 @@ async function answer<Data>(
   const result = await call;
   if (result.errors?.length || !result.data) {
     console.error(result.errors);
-    throw new Error(sentence);
+    const resting = result.errors?.some(({ message }) => message === MUSE_RESTING);
+    throw new Error(resting ? MUSE_RESTING : sentence);
   }
   return result.data;
 }

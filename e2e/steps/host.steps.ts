@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
 import { CODE } from '../fake/authApi';
 import { callTool, connectClaude } from '../support/claude';
+import { OAUTH_PER_MINUTE } from '../../server/connect/routes';
 import { newEmail, PASSWORD } from '../support/backend';
 import { test } from '../support/fixtures';
 
@@ -217,3 +218,33 @@ When('the host disconnects Claude in Settings', async ({ page }) => {
 Then('Claude can no longer reach their events', async ({ request, world }) => {
   expect((await callTool(request, world.claude, 'list_events', {})).status()).toBe(401);
 });
+
+/** One address, its own: the limit is per caller, and the other scenarios share "local". */
+const HAMMER = { 'x-forwarded-for': '203.0.113.9' };
+When('someone asks for tokens again and again', async ({ request, world }) => {
+  // A minute may turn over part-way and start the count again, so two minutes' worth is certain.
+  world.tries = [];
+  for (let i = 0; i < 2 * OAUTH_PER_MINUTE + 1 && !world.tries.includes(429); i += 1)
+    world.tries.push(
+      (
+        await request.post('/oauth/token', {
+          headers: HAMMER,
+          form: { grant_type: 'refresh_token', refresh_token: 'nope', client_id: 'x' },
+        })
+      ).status(),
+    );
+});
+Then(
+  "they are told to slow down within a minute's worth of tries, and never before",
+  async ({ request, world }) => {
+    const first = world.tries.indexOf(429);
+    expect(first).toBeGreaterThanOrEqual(OAUTH_PER_MINUTE);
+    expect(world.tries.slice(0, first)).toEqual(Array(first).fill(400));
+    // And registering is behind the same count.
+    const register = await request.post('/oauth/register', {
+      headers: HAMMER,
+      data: { redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] },
+    });
+    expect(register.status()).toBe(429);
+  },
+);

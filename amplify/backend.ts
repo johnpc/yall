@@ -78,6 +78,17 @@ grants.grant(
   'dynamodb:Query',
 );
 
+// Counters behind the rate limits: one row per caller and window, forgotten when the window ends.
+const quota = new Table(stack, 'Quota', {
+  partitionKey: { name: 'id', type: AttributeType.STRING },
+  billingMode: BillingMode.PAY_PER_REQUEST,
+  timeToLiveAttribute: 'expiresAt',
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+quota.grant(server, 'dynamodb:UpdateItem');
+quota.grant(backend.muse.resources.lambda, 'dynamodb:UpdateItem');
+backend.muse.addEnvironment('QUOTA_TABLE', quota.tableName);
+
 // Apple's tokens, for unlinking when a host deletes their account. Only that function sees them.
 const links = new Table(stack, 'AppleLinks', {
   partitionKey: { name: 'host', type: AttributeType.STRING },
@@ -151,6 +162,7 @@ backend.addOutput({
     rsvpTable: rsvps.tableName,
     guestTable: guests.tableName,
     grantTable: grants.tableName,
+    quotaTable: quota.tableName,
     inviteServerRole: server.roleArn,
     bannerBucket: banners.bucketName,
   },

@@ -5,8 +5,10 @@ import { fakeTables } from '../../e2e/fake/tables';
 import type { Json } from '../../shared/json';
 import { createApp } from '../app';
 import { createGrants } from '../connect/grants';
+import { OAUTH_PER_MINUTE } from '../connect/routes';
 import { createHostEvents } from '../hostEvents';
 import { createInviteStore } from '../inviteStore';
+import { dynamoQuota, type Quota } from '../quota';
 
 const SITE = 'https://yall.jpc.io';
 const CALLBACK = 'https://claude.ai/api/mcp/auth_callback';
@@ -14,7 +16,7 @@ const VERIFIER = 'v'.repeat(50);
 const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url');
 const names = { eventTable: 'events', rsvpTable: 'rsvps' };
 
-function setUp() {
+function setUp(quota?: Quota) {
   const { db, events, rsvps, grants } = fakeTables();
   const app = createApp({
     store: createInviteStore(db, names),
@@ -22,6 +24,7 @@ function setUp() {
     mcp: {
       events: createHostEvents(db, names),
       grants: createGrants(db, 'grants'),
+      quota,
       // "june" and "ned" are signed in; anyone else isn't.
       verifyHost: async (token) =>
         ['june', 'ned'].includes(token)
@@ -228,6 +231,20 @@ describe('codes and tokens', () => {
     expect((await rpc((await connect('june')).refresh_token, 'tools/list')).error).toBe(
       'invalid_token',
     );
+  });
+
+  it('tells an address that keeps asking for tokens to slow down', async () => {
+    const { db } = fakeTables();
+    const { token, codeFor } = setUp(dynamoQuota(db, 'quota'));
+    const code = await codeFor('june');
+    const tries = [];
+    for (let i = 0; i < OAUTH_PER_MINUTE + 1; i += 1)
+      tries.push((await token({ grant_type: 'refresh_token', refresh_token: 'nope' })).status);
+    // Registering counts too: the code above registered a client.
+    expect(tries.filter((status) => status === 429)).toHaveLength(2);
+    expect(tries.slice(0, -2)).not.toContain(429);
+    // Then the honest request has to wait as well.
+    expect((await token({ grant_type: 'authorization_code', code })).status).toBe(429);
   });
 
   it('stores no secret', async () => {

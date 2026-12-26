@@ -48,6 +48,9 @@ December 26, 2026.
 - **No analytics, no advertising, no tracking SDKs, no sale or sharing of data.**
 - **Server logs**: Amplify Hosting keeps standard request logs (IP address, user agent, path) for a
   short time to operate the service.
+- **Rate limits**: to keep the service up, the server counts requests to its sign-in-for-apps
+  endpoints by network address for a minute, and muse requests by account for a day. The counts
+  hold no other detail and expire on their own.
 - **Where**: AWS us-west-2 (Oregon). The muse's model calls go to Amazon Bedrock in the same region
   and to Google's Gemini API.
 - **Children**: yall is not directed at children under 13.

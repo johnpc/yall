@@ -4,15 +4,21 @@ import { cors } from 'hono/cors';
 import { decide, register } from './consent';
 import type { Grants } from './grants';
 import type { HostIdentity, VerifyHost } from './host';
+import { MINUTE, perCaller, unlimited, type Quota } from '../quota';
 import { exchange } from './tokens';
 
 export interface ConnectOptions {
   grants: Grants;
   verifyHost: VerifyHost;
+  /** Caps what one address may ask of the open endpoints; left out, nothing is capped. */
+  quota?: Quota;
 }
 
+/** Registering and token requests, per address and minute. Claude does a handful a day. */
+export const OAUTH_PER_MINUTE = 60;
+
 /** The OAuth side of the MCP server. The consent page itself is `/connect` in the host app. */
-export function connectRoutes({ grants, verifyHost }: ConnectOptions): Hono {
+export function connectRoutes({ grants, verifyHost, quota = unlimited }: ConnectOptions): Hono {
   const app = new Hono();
   /** Runs `act` as the signed-in host, or answers 401. */
   const asHost =
@@ -27,6 +33,9 @@ export function connectRoutes({ grants, verifyHost }: ConnectOptions): Hono {
     await next();
     c.header('cache-control', 'no-store');
   });
+  // Anyone may register and anyone may try a token: the one thing they can't do is keep trying.
+  app.use('/register', perCaller(quota, 'oauth', OAUTH_PER_MINUTE, MINUTE));
+  app.use('/token', perCaller(quota, 'oauth', OAUTH_PER_MINUTE, MINUTE));
   app.post('/register', register);
   app.post('/token', async (c) => {
     const form = await c.req.parseBody();

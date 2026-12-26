@@ -202,6 +202,8 @@ describe('the API', () => {
       reply,
       invite: { slug: invite.slug },
       palette: { bg: '#c8371f' },
+      // The Clip shows the phase as the server says it, not as Swift works it out.
+      phase: { state: 'upcoming', open: true, label: expect.stringMatching(/^In \d+ days$/) },
     });
     expect(await read('b'.repeat(64))).toMatchObject({ reply: null });
   });

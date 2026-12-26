@@ -16,6 +16,7 @@
     "eventTable": "events",
     "rsvpTable": "rsvps",
     "grantTable": "grants",
+    "quotaTable": "quota",
     "inviteServerRole": ""
   }
 }

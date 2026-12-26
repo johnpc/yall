@@ -75,7 +75,7 @@ export function createApp({
   });
 
   app.get('/.well-known/apple-app-site-association', (c) => c.json(APPLE_APP_SITE_ASSOCIATION));
-  app.route('/api', createApi(store));
+  app.route('/api', createApi(store, now));
   if (mcp) mountMcp(app, mcp);
   if (shell) {
     app.get('/e', notFound);
