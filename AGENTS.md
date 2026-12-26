@@ -73,6 +73,12 @@ link to it.
   `eraseHost`.
 - Server state is react-query. Writes go through `useListMutation`: applied on tap, rolled back on failure, never followed by a refetch.
 - Every screen that fetches uses `LoadState` for loading, error, empty and ready.
+- **Phone first, then wide.** Above 60rem `.page` widens, the event list goes two across, and the
+  event page lays out by `grid-template-areas` (invite and actions left, replies and guest list
+  right) with the same DOM as the phone, where replies come right after the card. The invite page
+  dims its ground and pales its ink under `prefers-color-scheme: dark` (`palette` in
+  `server/inviteHead.ts`); the art keeps the theme's colours. Look at `scripts/screenshots.mjs`
+  output at every size before calling layout work done.
 - The page's script is allowed by hash in its content security policy. Don't let anything reformat that tag.
 
 ## Sign in with Apple

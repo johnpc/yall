@@ -2,20 +2,57 @@
   display: grid;
   gap: 1.25rem;
 }
-.share-panel > div,
-.event-page footer {
+/* Wide screens: the invite and what to do with it on the left, who's coming on the right. */
+@media (min-width: 60rem) {
+  .event-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'card replies'
+      'share replies'
+      'after replies'
+      'footer guests';
+    align-items: start;
+    column-gap: 2.5rem;
+  }
+  .event-page > .invite-card {
+    grid-area: card;
+  }
+  .event-page > .replies {
+    grid-area: replies;
+  }
+  .event-page > .share-panel,
+  .event-page > .event-closed {
+    grid-area: share;
+  }
+  .event-page > .after-party {
+    grid-area: after;
+  }
+  .event-page > .guest-list {
+    grid-area: guests;
+  }
+  .event-page > footer {
+    grid-area: footer;
+    align-self: end;
+  }
+}
+.share-panel > div {
   display: flex;
   justify-content: space-between;
 }
+/* On a phone the actions stack; on a wide screen they share a row, the first on its own side. */
 .event-page footer {
-  justify-content: flex-end;
-  gap: 0.5rem;
+  display: grid;
+  gap: 0.25rem;
 }
-.event-page footer {
-  flex-wrap: wrap;
-}
-.event-page footer ion-button:first-child:not(:last-child) {
-  margin-right: auto;
+@media (min-width: 60rem) {
+  .event-page footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  .event-page footer ion-button:first-child:not(:last-child) {
+    margin-right: auto;
+  }
 }
 .event-closed {
   margin: 0;

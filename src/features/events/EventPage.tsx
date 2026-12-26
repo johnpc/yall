@@ -40,13 +40,13 @@ function EventDetail({ event }: { event: HostEvent }) {
       >
         {PHASE_LABELS[phase] && <strong>{PHASE_LABELS[phase]}</strong>}
       </InviteCard>
+      <ReplyList event={event} />
       {isOpen(phase) ? (
         <SharePanel event={event} />
       ) : (
         <p className="muted event-closed">{CLOSED_HELP[phase]}</p>
       )}
       {phase === 'over' && <AfterParty event={event} />}
-      <ReplyList event={event} />
       <GuestList event={event} />
       <EventFooter event={event} />
     </div>

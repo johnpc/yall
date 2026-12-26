@@ -4,8 +4,10 @@ import type { Invite } from '../shared/invite';
 import { themeFor, type Theme } from '../shared/themes';
 import styles from './invitePage.css?inline';
 
+/** The theme's colours; in the dark, the ground dims towards black and the ink goes pale. */
 const palette = (theme: Theme): string =>
-  `:root{--bg:${theme.bg};--ink:${theme.ink};--accent:${theme.accent};--on-accent:${theme.onAccent}}`;
+  `:root{--bg:${theme.bg};--ink:${theme.ink};--accent:${theme.accent};--on-accent:${theme.onAccent}}` +
+  `@media (prefers-color-scheme:dark){:root{--bg:color-mix(in oklab,${theme.bg} 24%,#121114);--ink:#f3eee7}}`;
 
 const previewText = (invite: Invite): string =>
   [invite.canceled ? 'Canceled' : shortDateTime(invite), invite.locationName]
