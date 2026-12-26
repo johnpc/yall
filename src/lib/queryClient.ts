@@ -21,3 +21,6 @@ export const persistOptions = {
   maxAge: WEEK,
   buster: '2',
 };
+
+/** The copy from the device is only for the first paint, however recent: everything in it refreshes. */
+export const refreshRestored = (): void => void queryClient.invalidateQueries();

@@ -122,6 +122,7 @@ Then(
     await expect(row.getByText(status, { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
   },
 );
+When('they reload the page', async ({ page }) => void (await page.reload()));
 When('they open the event on their iPhone', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone)' }),

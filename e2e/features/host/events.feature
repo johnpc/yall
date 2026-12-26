@@ -37,6 +37,12 @@ Feature: Hosting an event
     Then the guest list shows "Sam Lee" as "Going"
     And they can nudge 1 and remind 1
 
+  Scenario: A reload never loses an event made a moment ago
+    Given a new host signs up as "June Park"
+    And they create "Pop-up picnic" at "The park" with the "Porch" look
+    When they reload the page
+    Then the event page shows "Pop-up picnic" and "No replies yet"
+
   Scenario: Everyone gets their own text from one tap, and yall remembers
     Given a new host signs up as "June Park"
     And they create "Trivia night" at "Our living room" with the "Campfire" look

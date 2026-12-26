@@ -17,8 +17,6 @@ export function useGuests(eventId: string) {
     queryKey: GUESTS_KEY,
     queryFn: fetchGuests,
     refetchInterval: 30_000,
-    // The copy kept on the device may not know who was just texted; never trust it for long.
-    refetchOnMount: 'always',
   });
   return {
     guests: (data ?? []).filter((guest) => guest.eventId === eventId),

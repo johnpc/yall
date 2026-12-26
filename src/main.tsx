@@ -9,7 +9,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startAppearance } from './features/settings/appearance';
-import { persistOptions, queryClient } from './lib/queryClient';
+import { persistOptions, queryClient, refreshRestored } from './lib/queryClient';
 
 setupIonicReact({ mode: 'ios' });
 startAppearance();
@@ -18,7 +18,11 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={persistOptions}
+        onSuccess={refreshRestored}
+      >
         <App />
       </PersistQueryClientProvider>
     </StrictMode>,
