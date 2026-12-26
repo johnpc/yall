@@ -297,7 +297,7 @@ describe('a guest the server remembers', () => {
 });
 
 it('lists everyone who’s going or might, and no one when the host keeps it private', async () => {
-  const invite = sampleInvite({ maybes: ['Cy Park'] });
+  const invite = sampleInvite({ maybes: ['Cy Park'], invited: ['Sam Lee'] });
   await openPage([json({ invite, reply: null })]);
   const everyone = () => document.querySelector('#everyone');
   expect(everyone()).not.toHaveAttribute('hidden');
@@ -306,6 +306,7 @@ it('lists everyone who’s going or might, and no one when the host keeps it pri
     'Ben Osei',
     'and 1 more',
     'Cy Park',
+    'Sam Lee',
   ]);
   const hidden = sampleInvite({ showGuestList: false, guests: [], maybes: [] });
   await openPage([json({ invite: hidden, reply: null })]);

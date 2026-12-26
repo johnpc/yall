@@ -74,17 +74,19 @@ struct InviteCard: View {
     }
 }
 
-/// Every name, one tap away: who's going and who might.
+/// Every name, one tap away: who's going, who might, and who has yet to say.
 private struct EveryoneList: View {
     let invite: Invite
 
     var body: some View {
         let maybes = invite.maybes ?? []
-        if !invite.guests.isEmpty || !maybes.isEmpty {
+        let invited = invite.invited ?? []
+        if !invite.guests.isEmpty || !maybes.isEmpty || !invited.isEmpty {
             DisclosureGroup("See everyone") {
                 VStack(alignment: .leading, spacing: 8) {
                     names("Going", invite.guests, unnamed: invite.goingCount - invite.guests.count)
                     names("Maybe", maybes)
+                    names("Invited", invited)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 8)

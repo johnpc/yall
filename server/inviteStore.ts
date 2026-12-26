@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { Invite, Rsvp } from '../shared/invite';
 import { eventPhase } from '../shared/phase';
-import { toInvite, toRsvp, type EventItem, type RsvpItem } from './items';
+import { toRsvp, type EventItem, type RsvpItem } from './items';
 import { connectTables, type TableNames } from './tables';
+import { toInvite } from './toInvite';
 
 const MAX_REPLIES = 1000;
 
@@ -78,8 +79,12 @@ export function createInviteStore(db: DynamoDBDocumentClient, names: TableNames)
   const tables = connectTables(db, names);
   return {
     async find(slug) {
-      const [event, rsvps] = await Promise.all([tables.event(slug), tables.rsvps(slug)]);
-      return event ? toInvite(event, rsvps) : null;
+      const [event, rsvps, guests] = await Promise.all([
+        tables.event(slug),
+        tables.rsvps(slug),
+        tables.guests(slug),
+      ]);
+      return event ? toInvite(event, rsvps, guests) : null;
     },
     async findReply(slug, token) {
       const item = await tables.rsvp(slug, replyId(slug, token));

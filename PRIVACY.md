@@ -38,8 +38,8 @@ December 26, 2026.
 - **No account.** Opening a link creates nothing. Replying stores what you type: your name, your
   answer, how many you're bringing and their names if you give them, and a note to the host. The
   host sees all of it; other guests see the names of everyone who's going or might, the people they're
-  bringing included, and only if the host left that on. They never see notes, who can't make it, or
-  who hasn't answered. If the host put you on their guest list, your name and phone number came from them, and
+  bringing included, and only if the host left that on. They also see the names on the host's guest list who
+  haven't answered yet. They never see phone numbers, notes, or who can't make it. If the host put you on their guest list, your name and phone number came from them, and
   a reply through your personal link is matched to that entry.
 - **Remembering you**: so you type your name once and can change a reply later, your browser keeps
   the name you last replied with and a random secret, in two cookies only yall can read, for up to

@@ -70,6 +70,34 @@ describe('finding an invite', () => {
     expect(JSON.stringify(invite)).not.toContain('Dee Lin');
   });
 
+  it('names who’s invited until they answer or someone brings them, never their key or number', async () => {
+    const { store, guests } = setUp();
+    for (const [id, name] of [
+      ['keysam000001', 'Sam Lee'],
+      ['keydee000001', 'Dee Lin'],
+      ['keycy0000001', 'Cy Park'],
+      ['keyeve000001', 'Eve Stone'],
+    ] as const)
+      guests.set(`abc/${id}`, {
+        id,
+        name,
+        eventId: 'abc',
+        owner: 'sub::june',
+        phone: '989-555-0100',
+        createdAt: '',
+        updatedAt: '',
+        __typename: 'Guest',
+      });
+    await store.reply('abc', 'token-a', { ...rsvp, guests: ['Cy Park'] });
+    await store.reply('abc', 'token-b', { ...rsvp, name: 'Dee', status: 'no' }, 'keydee000001');
+    const invite = await store.find('abc');
+    expect(invite?.invited).toEqual(['Sam Lee', 'Eve Stone']);
+    expect(JSON.stringify(invite)).not.toMatch(/key(sam|dee|cy|eve)0|555-0100/);
+    const closed = setUp({ showGuestList: false });
+    for (const [key, row] of guests) closed.guests.set(key, row);
+    expect((await closed.store.find('abc'))?.invited).toEqual([]);
+  });
+
   it('never sends guests the owner, notes, or a list the host keeps private', async () => {
     const { store } = setUp({ showGuestList: false });
     await store.reply('abc', 'token-a', rsvp);

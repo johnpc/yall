@@ -16,7 +16,7 @@
 | Going, Maybe or Can't go, with who they're bringing and a note | Replies appear on their own, counted by people, friends deduped  |
 | Add to calendar, with reminders a day and two hours before     | Edit, cancel or bring back an event; the link stays the same     |
 | Tap the video call link, or get directions, or both            | Put links in the details; they're tappable in the invite         |
-| See everyone who's going or might, if the host allows it       | Six looks: Supper, Porch, Splash, Confetti, Campfire, Snow day   |
+| See who's going, might, or is invited, if the host allows      | Six looks: Supper, Porch, Splash, Confetti, Campfire, Snow day   |
 | A personal link already knows your name                        | A guest list: who hasn't replied, one tap to nudge or remind     |
 | Invite a friend, who replies for themselves                    | Text every guest their own link with one tap; yall remembers who |
 | After the party, the host's thanks and a link to the photos    | Leave a note and a link on the invite once it's over             |

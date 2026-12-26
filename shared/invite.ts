@@ -30,6 +30,8 @@ export interface Invite {
   /** Everyone going, and everyone who might, by name; both empty when the host keeps the list private. */
   guests: string[];
   maybes: string[];
+  /** Names on the host's guest list still to answer; empty when the list is private. */
+  invited: string[];
 }
 
 export interface Rsvp {
@@ -72,6 +74,7 @@ export function parseInvite(value: Json): Invite | null {
     goingCount: readNumber(value, 'goingCount'),
     guests: readStrings(value, 'guests'),
     maybes: readStrings(value, 'maybes'),
+    invited: readStrings(value, 'invited'),
   };
 }
 

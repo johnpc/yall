@@ -34,14 +34,15 @@ function group(title: string, names: string[], unnamed = 0): Node[] {
   return [heading, list];
 }
 
-/** Every name, one tap away: who's going and who might. The host's switch hides this too. */
+/** Every name, one tap away: who's going, who might, and who has yet to say. The host's switch hides this too. */
 export function showEveryone(target: HTMLElement, invite: Invite): void {
-  const { guests, maybes, goingCount } = invite;
-  target.hidden = !invite.showGuestList || !(guests.length || maybes.length);
+  const { guests, maybes, invited, goingCount } = invite;
+  target.hidden = !invite.showGuestList || !(guests.length || maybes.length || invited.length);
   target
     .querySelector('div')
     ?.replaceChildren(
       ...group('Going', guests, goingCount - guests.length),
       ...group('Maybe', maybes),
+      ...group('Invited', invited),
     );
 }

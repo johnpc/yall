@@ -17,6 +17,14 @@ export function connectTables(
   const get = async (TableName: string, Key: Record<string, string>) =>
     (await db.send(new GetCommand({ TableName, Key, ConsistentRead: true }))).Item;
 
+  const ofEvent = <Row>(TableName: string, slug: string) =>
+    queryAll<Row>(db, {
+      TableName,
+      ConsistentRead: true,
+      KeyConditionExpression: 'eventId = :slug',
+      ExpressionAttributeValues: { ':slug': slug },
+    });
+
   return {
     event: async (slug: string) => (await get(eventTable, { id: slug })) as EventItem | undefined,
     rsvp: async (slug: string, id: string) =>
@@ -26,14 +34,10 @@ export function connectTables(
       guestTable
         ? ((await get(guestTable, { eventId: slug, id })) as GuestItem | undefined)
         : undefined,
+    /** The host's guest list. Its ids are the secrets in personal links: they never leave the server. */
+    guests: async (slug: string) => (guestTable ? ofEvent<GuestItem>(guestTable, slug) : []),
     /** Everyone's replies to one event. */
-    rsvps: (slug: string) =>
-      queryAll<RsvpItem>(db, {
-        TableName: rsvpTable,
-        ConsistentRead: true,
-        KeyConditionExpression: 'eventId = :slug',
-        ExpressionAttributeValues: { ':slug': slug },
-      }),
+    rsvps: (slug: string) => ofEvent<RsvpItem>(rsvpTable, slug),
     async save(item: RsvpItem): Promise<void> {
       await db.send(new PutCommand({ TableName: rsvpTable, Item: item }));
     },

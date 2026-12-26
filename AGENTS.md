@@ -77,6 +77,9 @@ link to it.
   line. The shortcut is built and signed by `scripts/build-shortcut.mjs` on a signed-in Mac and
   committed as `public/yall-texts.shortcut`; it refuses texts without a yall invite link, since any
   page can ask iOS to run it. Hosts install it once, so keep what it takes stable.
+- **Guests see the list too**, when `showGuestList` is on: going, maybe, and `invited` (on the host's
+  list, no answer yet), names only. `Guest.id` is the secret in a personal link and `phone` is the
+  host's, so neither may ever reach an `Invite`. Who declined is never shown.
 - **Guests invite friends** with the invite's own link (`guest/friends.ts`, `ShareLink` in the Clip),
   never the address on screen: that may be a personal link, and the friend would reply as someone else.
 - The invite script's reply sheet reports refusals by key (`MESSAGES` in `guest/replies.ts`). A

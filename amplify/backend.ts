@@ -60,8 +60,8 @@ server.addToPolicy(
   }),
 );
 rsvps.grant(server, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query');
-// Personal links: the server looks an invited guest up by their key, and nothing more.
-guests.grant(server, 'dynamodb:GetItem');
+// Personal links, and the names of who's invited when the host shares the list. Read only.
+guests.grant(server, 'dynamodb:GetItem', 'dynamodb:Query');
 
 // What hosts have allowed connected apps (Claude) to do. Losing it only means connecting again.
 const grants = new Table(stack, 'Grants', {

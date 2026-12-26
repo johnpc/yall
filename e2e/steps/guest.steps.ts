@@ -143,6 +143,16 @@ Then(
     await expect(page.getByText(absent)).toHaveCount(0);
   },
 );
+Then(
+  'it says {string} is invited, without their number or key',
+  async ({ page, world }, name: string) => {
+    const invited = page.locator('#everyone h2', { hasText: 'Invited' }).locator('+ ul');
+    await expect(invited.getByText(name, { exact: true })).toBeVisible();
+    const sent = await (await page.request.get(`/api/invites/${world.slug}`)).text();
+    expect(sent).toContain(name);
+    expect(sent).not.toMatch(/invitedkey01|989-555-0100/);
+  },
+);
 Then('the guest list is empty', async ({ page }) => {
   await expect(page.locator('#guests')).toBeHidden();
 });

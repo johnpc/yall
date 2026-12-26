@@ -69,6 +69,8 @@ struct Invite: Decodable {
     let guests: [String]
     /// Servers from before the full list send none.
     let maybes: [String]?
+    /// On the host's guest list and still to answer.
+    let invited: [String]?
     /// What the host left for after the party; servers from before the feature send neither.
     let afterNote: String?
     let afterLink: String?

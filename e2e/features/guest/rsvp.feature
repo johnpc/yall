@@ -37,12 +37,14 @@ Feature: Replying to an invite
     Then the guest list shows "1 going" with "Rae"
 
   Scenario: A guest sees everyone who's coming
-    Given "Ana Ruiz" replies "going" on their own
+    Given the host puts "Sam Lee" on the guest list
+    And "Ana Ruiz" replies "going" on their own
     And "Cy Park" replies "maybe" on their own
     And "Dee Lin" replies "no" on their own
     When a guest opens the invite
     And they look at the full guest list
     Then it names "Ana Ruiz" and "Cy Park" but not "Dee Lin"
+    And it says "Sam Lee" is invited, without their number or key
 
   Scenario: A guest saves the date with reminders
     When a guest opens the invite
