@@ -41,3 +41,4 @@ amplify_outputs*
 .env*
 *.p8
 /screenshots
+/recordings

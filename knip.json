@@ -8,5 +8,6 @@
     "amplify/backend.ts"
   ],
   "project": ["{src,shared,server,guest,e2e,amplify}/**/*.{ts,tsx}", "scripts/*.mjs", "*.ts"],
-  "ignoreDependencies": []
+  "ignoreDependencies": [],
+  "ignoreBinaries": ["ffmpeg"]
 }

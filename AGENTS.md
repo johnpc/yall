@@ -59,8 +59,17 @@ link to it.
 - Every `.feature` file must be reached by a CI matrix area (`npm run check:features` fails
   otherwise), so a new feature directory needs a line in `ci.yml`.
 - Acceptance runs headless on a phone-sized viewport. Before calling UI work done, look at it:
-  `VIDEO=1 npm run test:e2e` records every scenario to `test-results/`, and
-  `scripts/screenshots.mjs` captures the host app and an invite at phone, tablet and desktop sizes.
+  `VIDEO=1 npm run test:e2e` records every scenario to `test-results/`,
+  `scripts/screenshots.mjs` captures the host app and an invite at phone, tablet and desktop sizes,
+  and `scripts/recordings.mjs` records the real flows (host creates, guest replies with plus-ones,
+  the friend replies too, host sees the headcount) as videos.
+- **The App Clip has a UI test.** `ios/App/ClipUITests` launches the Clip with `_XCAppClipURL`
+  (the test reads `CLIP_URL`; pass it as `TEST_RUNNER_CLIP_URL`), taps Going, names a friend, sends
+  and opens the calendar sheet. `scripts/ios-clip-demo.sh <udid>` runs it against the fake dev
+  server while recording the simulator to `recordings/ios-clip.mov`. The target was added with
+  `scripts/add-clip-ui-tests.rb` (xcodeproj gem); re-run it if the project is regenerated. The mini's
+  Xcode 27 has no Simulator.app, so simulators are headless there: `simctl io` for pictures, XCUITest
+  for taps.
 
 ## Shipping the iOS app
 
