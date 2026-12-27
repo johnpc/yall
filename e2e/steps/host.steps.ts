@@ -54,7 +54,7 @@ async function createEvent(
   if (callLink) await page.getByLabel('Video call link (optional)').fill(callLink);
   await page.getByText(look, { exact: true }).click();
   await page.locator('form').getByText('Create event').click();
-  const link = page.locator('ion-button', { hasText: 'See it as a guest' });
+  const link = page.getByRole('link', { name: 'view as guest' });
   await expect(link).toBeVisible();
   world.slug = (await link.getAttribute('href'))?.split('/e/')[1] ?? '';
 }
@@ -93,7 +93,7 @@ Then('they were told Claude and Gemini would see it', ({ world }) => {
 });
 When('they create the event', async ({ page, world }) => {
   await page.locator('form').getByText('Create event').click();
-  const link = page.locator('ion-button', { hasText: 'See it as a guest' });
+  const link = page.getByRole('link', { name: 'view as guest' });
   await expect(link).toBeVisible();
   world.slug = (await link.getAttribute('href'))?.split('/e/')[1] ?? '';
 });
@@ -206,10 +206,25 @@ Then(
 );
 
 Then('they can nudge {int} and remind {int}', async ({ page }, nudge: number, remind: number) => {
-  await expect(
-    page.getByRole('button', { name: `Nudge ${nudge} who haven’t replied` }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: `Remind ${remind} who are coming` })).toBeVisible();
+  const more = shown(page).locator('details.more-actions');
+  if ((await more.getAttribute('open')) === null) await more.locator('summary').click();
+  const rows = {
+    Nudge:
+      nudge === 1
+        ? 'Nudge 1 person who hasn’t replied'
+        : `Nudge ${nudge} people who haven’t replied`,
+    Remind:
+      remind === 1 ? 'Remind 1 person who’s coming' : `Remind ${remind} people who are coming`,
+  };
+  // Each row says how many it texts, and is gone when that's no one.
+  for (const [verb, n] of [
+    ['Nudge', nudge],
+    ['Remind', remind],
+  ] as const) {
+    const row = more.locator('ion-item h3', { hasText: verb });
+    if (n) await expect(row).toHaveText(rows[verb]);
+    else await expect(row).toHaveCount(0);
+  }
 });
 When('{string} opens their personal link and says Going', async ({ page, world }, name: string) => {
   const { guests } = await (
@@ -292,8 +307,10 @@ Then(
 );
 Then("the event page says it's over and offers no invite", async ({ page, world }) => {
   await page.goto(`/events/${world.slug}`);
-  await expect(page.getByText('Ended', { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
-  await expect(page.getByText('Share invite')).toHaveCount(0);
+  await expect(page.getByText('This event has ended', { exact: true })).toBeVisible({
+    timeout: POLL_BUDGET,
+  });
+  await expect(page.getByText('Share Invite Link')).toHaveCount(0);
   await expect(page.getByText('Cancel event')).toHaveCount(0);
 });
 
@@ -322,7 +339,7 @@ When('they make the next one', async ({ page, world }) => {
   await page.getByText('Repeat this event').click();
   await expect(shown(page).getByText('The next one', { exact: true })).toBeVisible();
   await page.locator('form').getByText('Create event').click();
-  const link = shown(page).getByRole('link', { name: 'See it as a guest' });
+  const link = shown(page).getByRole('link', { name: 'view as guest' });
   await expect(link).toBeVisible();
   world.slug = (await link.getAttribute('href'))?.split('/e/')[1] ?? '';
 });

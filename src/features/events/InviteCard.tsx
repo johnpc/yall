@@ -9,13 +9,23 @@ interface InviteCardProps {
   banner?: string;
   title: string;
   when: string;
+  /** The line above the title, as on the invite: how soon it is, or why it's closed. */
+  badge?: string;
   /** Drawn quietly: a canceled event among the coming ones. */
   muted?: boolean;
   children?: ReactNode;
 }
 
 /** An event in its own colours, as guests will see it. */
-export function InviteCard({ theme, banner, title, when, muted, children }: InviteCardProps) {
+export function InviteCard({
+  theme,
+  banner,
+  title,
+  when,
+  badge,
+  muted,
+  children,
+}: InviteCardProps) {
   const { bg, ink } = themeFor(theme);
   return (
     <article
@@ -28,6 +38,7 @@ export function InviteCard({ theme, banner, title, when, muted, children }: Invi
         <ThemeArt theme={theme} />
       )}
       <div className="invite-card-text">
+        {badge && <p className="invite-card-badge">{badge}</p>}
         <h2>{title}</h2>
         <p>{when}</p>
         {children}

@@ -94,7 +94,7 @@ describe('an event', () => {
     renderApp('/events/event-1');
     expect(await screen.findByText('Ana Ruiz')).toBeInTheDocument();
     expect(screen.getByText('Bringing salad')).toBeInTheDocument();
-    expect(screen.getByText('See it as a guest')).toHaveAttribute(
+    expect(screen.getByText('view as guest')).toHaveAttribute(
       'href',
       expect.stringContaining('/e/event-1'),
     );
@@ -142,10 +142,10 @@ describe('an event', () => {
     });
     vi.spyOn(eventsApi, 'fetchEvents').mockResolvedValue([ended]);
     renderApp('/events/event-1');
-    expect(await screen.findByText('Ended')).toBeInTheDocument();
+    expect(await screen.findByText('This event has ended')).toBeInTheDocument();
     expect(screen.getByText(/no longer takes replies/)).toBeInTheDocument();
     expect(screen.getByText('No one replied.')).toBeInTheDocument();
-    expect(screen.queryByText('Share invite')).not.toBeInTheDocument();
+    expect(screen.queryByText('Share Invite Link')).not.toBeInTheDocument();
     expect(screen.queryByText('Cancel event')).not.toBeInTheDocument();
     expect(screen.getByText('Delete event')).toBeInTheDocument();
   });
@@ -178,7 +178,7 @@ describe('an event', () => {
     renderApp('/events/event-1');
     expect(await screen.findByText('Bring event back')).toBeInTheDocument();
     expect(screen.getByText(/Bring it back to take replies again/)).toBeInTheDocument();
-    expect(screen.queryByText('Share invite')).not.toBeInTheDocument();
+    expect(screen.queryByText('Share Invite Link')).not.toBeInTheDocument();
   });
 
   it('says when an event is gone', async () => {

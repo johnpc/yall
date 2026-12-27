@@ -62,8 +62,8 @@ describe('the guest list', () => {
       'No reply yet',
     );
     expect(rows.find((li) => li.textContent?.includes('Ana Ruiz'))).toHaveTextContent('Going');
-    expect(screen.getByText('Nudge 1')).toBeInTheDocument();
-    expect(screen.getByText('Remind 1')).toBeInTheDocument();
+    expect(screen.getByText('Nudge 1 person who hasn’t replied')).toBeInTheDocument();
+    expect(screen.getByText('Remind 1 person who’s coming')).toBeInTheDocument();
   });
 
   it('copies the text on a computer, where Messages can’t open', async () => {

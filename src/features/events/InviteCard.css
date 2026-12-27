@@ -25,3 +25,11 @@
 .invite-card p {
   margin: 0;
 }
+.invite-card .invite-card-badge {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}

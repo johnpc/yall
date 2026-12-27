@@ -1,5 +1,6 @@
 import { IonItem, IonLabel, IonList } from '@ionic/react';
-import { timing } from '../../../shared/phase';
+import { eventPhase, isOpen, timing } from '../../../shared/phase';
+import { GroupTexts } from '../guests/GroupTexts';
 import type { HostEvent } from './eventsApi';
 import { useEventActions } from './useEventActions';
 
@@ -11,13 +12,14 @@ export function MoreActions({ event }: { event: HostEvent }) {
     <details className="more-actions">
       <summary>More actions</summary>
       <IonList inset lines="full">
+        {isOpen(eventPhase(event, new Date())) && <GroupTexts event={event} />}
         {!event.canceled && (
           <IonItem button detail routerLink={`/events/${event.id}/next`}>
             <IonLabel>
               <h3>Repeat this event</h3>
               <p>
-                A new event four weeks later, same day and time, with this guest list. Replies start
-                fresh.
+                Opens form to create a new event with the title, guest list, start time, etc already
+                filled out, with this event as the template.
               </p>
             </IonLabel>
           </IonItem>
