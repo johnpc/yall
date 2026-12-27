@@ -5,21 +5,21 @@ import { timing, type EventPhase, type Timing } from '../../../shared/phase';
 import type { EventDetails } from './eventsApi';
 import type { HostEvent, HostRsvp } from './eventsApi';
 
-export interface ReplyGroup {
+export interface ReplyTotal {
   status: RsvpStatus;
   label: string;
-  rsvps: HostRsvp[];
   people: number;
 }
 
 const LABELS: Record<RsvpStatus, string> = { going: 'Going', maybe: 'Maybe', no: 'Can’t go' };
 
-export function groupReplies(rsvps: HostRsvp[]): ReplyGroup[] {
-  return (['going', 'maybe', 'no'] as const).map((status) => {
-    const matching = rsvps.filter((rsvp) => rsvp.status === status);
-    return { status, label: LABELS[status], rsvps: matching, people: headcount(rsvps, status) };
-  });
-}
+/** How many people each answer accounts for, plus-ones included. */
+export const replyTotals = (rsvps: HostRsvp[]): ReplyTotal[] =>
+  (['going', 'maybe', 'no'] as const).map((status) => ({
+    status,
+    label: LABELS[status],
+    people: headcount(rsvps, status),
+  }));
 
 /** Soonest first, except past events, which list the most recent first. */
 export function groupByTiming(events: HostEvent[], now: Date): Record<Timing, HostEvent[]> {

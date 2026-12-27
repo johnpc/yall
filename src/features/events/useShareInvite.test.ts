@@ -22,6 +22,6 @@ it('copies the link where sharing isn’t available', async () => {
   vi.stubGlobal('navigator', { clipboard: { writeText } });
   const shown = vi.spyOn(toast, 'showToast').mockImplementation(() => undefined);
   renderHook(() => useShareInvite(sampleEvent())).result.current.share();
-  await waitFor(() => expect(shown).toHaveBeenCalledWith('Link copied'));
+  await waitFor(() => expect(shown).toHaveBeenCalledWith('Invite link copied'));
   expect(writeText).toHaveBeenCalledWith(link);
 });

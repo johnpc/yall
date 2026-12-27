@@ -8,8 +8,19 @@ import { test } from '../support/fixtures';
 
 const { Given, When, Then } = createBdd(test);
 
+/** The list polls every 10 s; three times that leaves room for a slow runner without ever retrying. */
+const POLL_BUDGET = 30_000;
+
 /** Ionic keeps the pages behind the current one in the DOM; this is the one on screen. */
 const shown = (page: Page) => page.locator('div.ion-page:not(.ion-page-hidden)');
+
+/** The guest list starts folded; unfold it once it has anyone on it. */
+async function openGuestList(page: Page) {
+  const list = shown(page).locator('details.guest-list');
+  await expect(list).toBeVisible({ timeout: POLL_BUDGET });
+  if ((await list.getAttribute('open')) === null) await list.locator('summary').click();
+  return list;
+}
 
 Given('a new host signs up as {string}', async ({ page, world }, name: string) => {
   world.owner = newEmail();
@@ -108,20 +119,26 @@ Then('the invite link is dead', async ({ page, world }) => {
 When(
   'they add {string} at {string} to the guest list',
   async ({ page }, name: string, phone: string) => {
-    const form = shown(page).locator('.add-guest');
-    // Folded to a button once the list has someone on it.
-    const unfold = form.getByRole('button', { name: 'Add someone' });
-    if (await unfold.count()) await unfold.click();
-    await form.getByLabel('Name', { exact: true }).first().fill(name);
-    await form.getByLabel('Phone').first().fill(phone);
-    await page.getByRole('button', { name: 'Add to the list' }).click();
-    await expect(page.locator('.guest-list').getByText(name)).toBeVisible();
+    // Chrome's Contact Picker, answering with this one person.
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'contacts', {
+        value: { select: async () => JSON.parse(sessionStorage.getItem('e2e:pick') ?? '[]') },
+      }),
+    );
+    await page.evaluate(
+      (contact) => sessionStorage.setItem('e2e:pick', JSON.stringify([contact])),
+      { name: [name], tel: [phone] },
+    );
+    const invite = shown(page).getByRole('button', { name: 'Invite from contacts' });
+    if (!(await invite.count())) await page.reload();
+    await invite.click();
+    await expect((await openGuestList(page)).getByText(name)).toBeVisible();
   },
 );
 Then(
   'the guest list shows {string} as {string}',
   async ({ page }, name: string, status: string) => {
-    const row = shown(page).locator('.guest-list li', { hasText: name });
+    const row = (await openGuestList(page)).locator('li', { hasText: name });
     await expect(row.getByText(status, { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
   },
 );
@@ -177,12 +194,9 @@ Then(
   '{string} and {string} are marked as texted, even after a reload',
   async ({ page }, first: string, second: string) => {
     const both = async () => {
+      const list = await openGuestList(page);
       for (const name of [first, second])
-        await expect(
-          shown(page)
-            .locator('.guest-list li', { hasText: name })
-            .getByText(/^Texted /),
-        ).toBeVisible();
+        await expect(list.locator('li', { hasText: name }).getByText(/^Texted /)).toBeVisible();
     };
     await both();
     await page.evaluate(() => localStorage.removeItem('yall:cache'));
@@ -226,6 +240,23 @@ When(
     expect(response.ok()).toBe(true);
   },
 );
+When(
+  '{string} replies {string} and brings {string}',
+  async ({ page, world }, name: string, status: string, friend: string) => {
+    const response = await page.request.post(`/api/invites/${world.slug}/rsvp`, {
+      headers: { 'x-guest-token': `bring-${name}`.replace(/\W/g, '').padEnd(64, '0') },
+      data: { name, status, partySize: 2, note: '', guests: [friend] },
+    });
+    expect(response.ok()).toBe(true);
+  },
+);
+Then(
+  'the guest list says {string} replied for {string}',
+  async ({ page }, via: string, name: string) => {
+    const row = (await openGuestList(page)).locator('li', { hasText: name });
+    await expect(row.getByText(`${via} replied for them`)).toBeVisible({ timeout: POLL_BUDGET });
+  },
+);
 
 Then(
   'the event page shows {string} and {string}',
@@ -242,11 +273,9 @@ Then(
     await expect(page.getByText(`${host} invited you`)).toBeVisible();
   },
 );
-/** The list polls every 10 s; three times that leaves room for a slow runner without ever retrying. */
-const POLL_BUDGET = 30_000;
 
 Then('the host sees {string} without reloading', async ({ page }, name: string) => {
-  await expect(page.getByText(name)).toBeVisible({ timeout: POLL_BUDGET });
+  await expect((await openGuestList(page)).getByText(name)).toBeVisible({ timeout: POLL_BUDGET });
 });
 Then("their events don't include {string}", async ({ page }, title: string) => {
   await page.reload();
@@ -264,7 +293,7 @@ Then(
 Then("the event page says it's over and offers no invite", async ({ page, world }) => {
   await page.goto(`/events/${world.slug}`);
   await expect(page.getByText('Ended', { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
-  await expect(page.getByText('Send the invite')).toHaveCount(0);
+  await expect(page.getByText('Share invite')).toHaveCount(0);
   await expect(page.getByText('Cancel event')).toHaveCount(0);
 });
 
@@ -289,8 +318,8 @@ Then(
 
 When('they make the next one', async ({ page, world }) => {
   world.first = world.slug;
-  await page.getByText('Make the next one').click();
-  // Exact: "Make the next one" on the page behind contains these words too.
+  await shown(page).getByText('More actions').click();
+  await page.getByText('Repeat this event').click();
   await expect(shown(page).getByText('The next one', { exact: true })).toBeVisible();
   await page.locator('form').getByText('Create event').click();
   const link = shown(page).getByRole('link', { name: 'See it as a guest' });
