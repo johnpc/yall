@@ -1,6 +1,7 @@
 .reply-totals {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   margin: 0;
   padding: 1rem 0;
   border-block: 1px solid var(--yall-line);
@@ -8,6 +9,9 @@
 .reply-totals dd {
   margin: 0;
   font-size: 2.5rem;
+}
+.reply-totals dt {
+  font-size: 0.875rem;
 }
 p.replies {
   margin: 0;

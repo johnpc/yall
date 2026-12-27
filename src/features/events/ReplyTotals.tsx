@@ -1,4 +1,6 @@
 import { eventPhase, isOpen } from '../../../shared/phase';
+import { waitingOn } from '../../../shared/roster';
+import { useGuests } from '../guests/useGuests';
 import type { HostEvent } from './eventsApi';
 import { replyTotals } from './summary';
 import './ReplyTotals.css';
@@ -9,19 +11,29 @@ const NO_REPLIES = {
   closed: 'No one replied.',
 };
 
-/** The headcount: how many are coming, might, and can't, plus-ones included. */
+/** The headcount, plus-ones included, and how many on the list nobody has answered for. */
 export function ReplyTotals({ event }: { event: HostEvent }) {
+  const { guests } = useGuests(event.id);
   const open = isOpen(eventPhase(event, new Date()));
-  if (!event.rsvps.length)
-    return <p className="muted replies">{open ? NO_REPLIES.open : NO_REPLIES.closed}</p>;
+  const empty = <p className="muted replies">{open ? NO_REPLIES.open : NO_REPLIES.closed}</p>;
+  if (!event.rsvps.length && !guests.length) return empty;
+  const awaiting = {
+    status: 'awaiting',
+    label: 'Awaiting RSVP',
+    people: waitingOn(guests, event.rsvps).length,
+  };
+  const totals = [...replyTotals(event.rsvps), ...(guests.length ? [awaiting] : [])];
   return (
-    <dl className="reply-totals">
-      {replyTotals(event.rsvps).map((total) => (
-        <div key={total.status}>
-          <dd className="display">{total.people}</dd>
-          <dt>{total.label}</dt>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="reply-totals">
+        {totals.map(({ status, label, people }) => (
+          <div key={status}>
+            <dd className="display">{people}</dd>
+            <dt>{label}</dt>
+          </div>
+        ))}
+      </dl>
+      {!event.rsvps.length && empty}
+    </>
   );
 }

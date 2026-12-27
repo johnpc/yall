@@ -60,11 +60,13 @@ link to it.
   and in the invite's Invited group alike.
 - **The event page has one guest list** (`src/features/guests/rows.ts`): everyone invited plus
   anyone who replied without being on it, one row each, going → maybe → can't go → no reply, with
-  a filter. It starts folded; the headcount and the Text/Nudge/Remind buttons sit above it. Guests
-  join the list only from contacts ("Invite from contacts" beside "Share invite"); there is no
-  form for typing a name and number. Repeat, cancel and delete live under "More actions", each
-  with a line saying what it does; a canceled event offers "Bring event back" where the share
-  button was.
+  a filter. It starts folded; the headcount (with "Awaiting RSVP" once there's a list) and "Text N
+  invites" sit above it. Guests join the list only from contacts ("Invite from contacts" under
+  "Share Invite Link"); there is no form for typing a name and number. Nudge, remind, repeat,
+  cancel and delete live under "More actions", each with a line saying what it does; a canceled
+  event offers "Bring event back" where the share button was. The page opens with "You're
+  hosting! (view as guest)", and the card carries the invite's badge (`describePhase`: "In 4
+  days", "This event is canceled") with the place and details under it.
 - **Repeat this event** (`/events/:id/next`) opens the editor with `nextDraft`: the same event four
   weeks on (same weekday and hour), saved as a new event. `useCopyGuests` then puts the old guest
   list on it, each guest with a fresh personal link; replies never carry over.

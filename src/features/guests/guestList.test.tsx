@@ -51,12 +51,13 @@ describe('the merged guest list', () => {
   it('starts folded, best news first, and counts a plus-one as answered', async () => {
     const details = await list();
     expect(details.open).toBe(false);
-    expect(within(details).getByText('3 people')).toBeInTheDocument();
+    expect(within(details).getByText('3 people invited')).toBeInTheDocument();
     expect(names(details)).toEqual(['Katharine Greene', 'Shai Madjar', 'Zed Ames']);
     const shai = screen.getByText('Shai Madjar').closest('li');
     expect(shai).toHaveTextContent('Going');
     expect(shai).toHaveTextContent('Katharine Greene replied for them');
-    expect(screen.getByText('Nudge 1')).toBeInTheDocument();
+    expect(screen.getByText('Nudge 1 person who hasn’t replied')).toBeInTheDocument();
+    expect(screen.getByText('Awaiting RSVP').previousSibling).toHaveTextContent('1');
   });
 
   it('filters to one answer at a time', async () => {

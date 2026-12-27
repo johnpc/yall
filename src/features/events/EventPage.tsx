@@ -9,21 +9,22 @@ import {
 } from '@ionic/react';
 import { useParams } from 'react-router-dom';
 import { LoadState } from '../../components/LoadState';
-import { eventPhase, isOpen } from '../../../shared/phase';
+import { describePhase, eventPhase, isOpen } from '../../../shared/phase';
 import { untexted } from '../../../shared/roster';
 import { canTextEveryone } from '../guests/batch';
 import { GuestActions } from '../guests/GuestActions';
 import { GuestList } from '../guests/GuestList';
 import { useGuests } from '../guests/useGuests';
-import { bannerUrl } from '../../lib/inviteLink';
+import { bannerUrl, inviteLink } from '../../lib/inviteLink';
 import { AfterParty } from './AfterParty';
 import { ClosedNotice } from './ClosedNotice';
+import { EventFacts } from './EventFacts';
 import type { HostEvent } from './eventsApi';
 import { InviteCard } from './InviteCard';
 import { MoreActions } from './MoreActions';
 import { ReplyTotals } from './ReplyTotals';
 import { SharePanel } from './SharePanel';
-import { eventWhen, PHASE_LABELS } from './summary';
+import { eventWhen } from './summary';
 import { useEvent } from './useEvents';
 import './EventPage.css';
 
@@ -41,14 +42,21 @@ function EventDetail({ event }: { event: HostEvent }) {
   );
   return (
     <div className="page event-page">
+      <p className="hosting">
+        You’re hosting! (
+        <a href={inviteLink(event.id)} target="_blank" rel="noopener">
+          view as guest
+        </a>
+        )
+      </p>
       <InviteCard
+        badge={describePhase(event, new Date())}
         theme={event.theme}
         banner={bannerUrl(event.bannerKey)}
         title={event.title}
         when={eventWhen(event)}
-      >
-        {PHASE_LABELS[phase] && <strong>{PHASE_LABELS[phase]}</strong>}
-      </InviteCard>
+      />
+      <EventFacts event={event} />
       {fresh && share}
       <div className="event-people">
         <ReplyTotals event={event} />

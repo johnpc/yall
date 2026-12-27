@@ -15,7 +15,7 @@ export function GuestList({ event }: { event: HostEvent }) {
       <summary>
         <h2>Guest list</h2>
         <span className="muted">
-          {rows.length} {rows.length === 1 ? 'person' : 'people'}
+          {rows.length} {rows.length === 1 ? 'person' : 'people'} invited
         </span>
       </summary>
       <GuestFilter rows={rows} value={filter} onChange={setFilter} />

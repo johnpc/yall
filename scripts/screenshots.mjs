@@ -138,7 +138,7 @@ async function tour(page, events, snap) {
   await page.locator('details.more-actions summary').click();
   await settle();
   await snap('event-open', true);
-  await visit(`/events/${events.ended.id}`, 'Ended', 'event-ended');
+  await visit(`/events/${events.ended.id}`, 'This event has ended', 'event-ended');
   await visit(`/events/${events.canceled.id}`, 'Bring event back', 'event-canceled');
   await visit('/new', 'Look', 'new-event');
   await visit('/settings', 'Appearance', 'settings');

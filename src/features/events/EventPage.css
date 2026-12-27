@@ -7,17 +7,25 @@
   .event-page {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
+      'hosting people'
       'card people'
+      'facts people'
       'share people'
       'after people'
       'more people';
     /* The tall list on the right spills its height into the last row, not between the left's. */
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: repeat(5, auto) 1fr;
     align-items: start;
     column-gap: 2.5rem;
   }
+  .event-page > .hosting {
+    grid-area: hosting;
+  }
   .event-page > .invite-card {
     grid-area: card;
+  }
+  .event-page > .event-facts {
+    grid-area: facts;
   }
   .event-page > .event-people {
     grid-area: people;
@@ -33,10 +41,32 @@
     grid-area: more;
   }
 }
-.share-panel > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+.share-panel {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+.share-panel > ion-button[expand='block'] {
+  justify-self: stretch;
+}
+.hosting {
+  margin: 0 0 -0.5rem;
+  font-weight: 600;
+}
+.event-facts {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 0.25rem;
+}
+.event-facts p {
+  margin: 0;
+}
+.event-facts small {
+  display: block;
+  color: var(--yall-muted);
+}
+.event-facts-about {
+  white-space: pre-line;
 }
 .event-closed {
   margin: 0;

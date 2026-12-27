@@ -128,10 +128,10 @@ async function hostCreatesEvent(page) {
   );
   await pause(page, 800);
   await page.locator('form').getByText('Create event').click();
-  const link = page.locator('ion-button', { hasText: 'See it as a guest' });
+  const link = page.getByRole('link', { name: 'view as guest' });
   await link.waitFor();
   await pause(page, 1500);
-  await page.getByText('Share invite').click();
+  await page.getByText('Share Invite Link').click();
   await pause(page, 1800);
   return (await link.getAttribute('href'))?.split('/e/')[1] ?? '';
 }
