@@ -17,9 +17,10 @@ export function fakeTables() {
   const guests = new Map<string, GuestItem>();
   const grants = new Map<string, Row>();
   const quota = new Map<string, Row>();
+  const devices = new Map<string, Row>();
 
   const tableOf = (name = ''): Map<string, Row> =>
-    ({ events, rsvps, guests, grants, quota })[name] as Map<string, Row>;
+    ({ events, rsvps, guests, grants, quota, devices })[name] as Map<string, Row>;
   /** Replies and guests are keyed by event and id, everything else by id. */
   const keyOf = (table: string | undefined, { eventId, id }: Row) =>
     table === 'rsvps' || table === 'guests' ? `${eventId}/${id}` : String(id);
@@ -77,5 +78,5 @@ export function fakeTables() {
   const db = Object.assign(Object.create(DynamoDBDocumentClient.prototype), {
     send,
   }) as DynamoDBDocumentClient;
-  return { db, events, rsvps, guests, grants, quota };
+  return { db, events, rsvps, guests, grants, quota, devices };
 }

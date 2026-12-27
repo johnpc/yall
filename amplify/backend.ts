@@ -3,6 +3,8 @@ import { Duration, RemovalPolicy } from 'aws-cdk-lib';
 import { Alarm, ComparisonOperator, Metric, TreatMissingData } from 'aws-cdk-lib/aws-cloudwatch';
 import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions';
 import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb';
+import { FilterCriteria, FilterRule, StartingPosition } from 'aws-cdk-lib/aws-lambda';
+import { DynamoEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import { Topic } from 'aws-cdk-lib/aws-sns';
 import { EmailSubscription } from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Policy, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
@@ -10,11 +12,23 @@ import { apple } from './auth/apple/resource';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { appleLinks } from './functions/apple-links/resource';
+import { devices } from './functions/devices/resource';
 import { eraseAccount } from './functions/erase-account/resource';
 import { muse } from './functions/muse/resource';
+import { rsvpPush } from './functions/rsvp-push/resource';
 import { storage } from './storage/resource';
 
-const backend = defineBackend({ apple, appleLinks, auth, data, eraseAccount, muse, storage });
+const backend = defineBackend({
+  apple,
+  appleLinks,
+  auth,
+  data,
+  devices,
+  eraseAccount,
+  muse,
+  rsvpPush,
+  storage,
+});
 
 // Hosts open the app a few times a year; don't sign them out in between.
 const { cfnUserPoolClient } = backend.auth.resources.cfnResources;
@@ -108,6 +122,56 @@ links.grant(
 );
 backend.appleLinks.addEnvironment('LINK_TABLE', links.tableName);
 
+// The iPhones to tell about replies, by push token. Hosts write it only through `rememberDevice`.
+const phones = new Table(stack, 'Devices', {
+  partitionKey: { name: 'id', type: AttributeType.STRING },
+  billingMode: BillingMode.PAY_PER_REQUEST,
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+phones.addGlobalSecondaryIndex({
+  indexName: 'byOwner',
+  partitionKey: { name: 'owner', type: AttributeType.STRING },
+});
+phones.grant(
+  backend.devices.resources.lambda,
+  'dynamodb:GetItem',
+  'dynamodb:PutItem',
+  'dynamodb:DeleteItem',
+);
+backend.devices.addEnvironment('DEVICE_TABLE', phones.tableName);
+
+// Each reply, new or changed, becomes a notification. News goes stale: after ten minutes, let it go.
+const pusher = backend.rsvpPush.resources.lambda;
+pusher.addEventSource(
+  new DynamoEventSource(rsvps, {
+    startingPosition: StartingPosition.LATEST,
+    batchSize: 1,
+    retryAttempts: 2,
+    maxRecordAge: Duration.minutes(10),
+    filters: [FilterCriteria.filter({ eventName: FilterRule.or('INSERT', 'MODIFY') })],
+  }),
+);
+events.grant(pusher, 'dynamodb:GetItem');
+phones.grant(pusher, 'dynamodb:DeleteItem');
+pusher.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['dynamodb:Query'],
+    resources: [`${phones.tableArn}/index/byOwner`],
+  }),
+);
+// The SNS platform application holds our key with Apple. It is made by hand (docs/operations.md),
+// because CloudFormation can't; pushes are skipped while it isn't there.
+const platform = `arn:aws:sns:${stack.region}:${stack.account}:app/APNS/yall`;
+pusher.addToRolePolicy(
+  new PolicyStatement({
+    actions: ['sns:CreatePlatformEndpoint', 'sns:Publish'],
+    resources: [platform, `arn:aws:sns:${stack.region}:${stack.account}:endpoint/APNS/yall/*`],
+  }),
+);
+backend.rsvpPush.addEnvironment('EVENT_TABLE', events.tableName);
+backend.rsvpPush.addEnvironment('DEVICE_TABLE', phones.tableName);
+backend.rsvpPush.addEnvironment('PLATFORM_ARN', platform);
+
 // Deleting an account: one function removes every row of the host's, their banners, the Apple
 // link and the sign-in. Hosts' own rows only: every query goes through an index keyed by owner.
 const eraser = backend.eraseAccount.resources.lambda;
@@ -116,6 +180,7 @@ for (const [table, index] of [
   [rsvps, 'rsvpsByOwner'],
   [guests, 'guestsByOwner'],
   [grants, 'byOwner'],
+  [phones, 'byOwner'],
 ] as const) {
   table.grant(eraser, 'dynamodb:DeleteItem');
   eraser.addToRolePolicy(
@@ -137,6 +202,7 @@ for (const [name, value] of Object.entries({
   RSVP_TABLE: rsvps.tableName,
   GUEST_TABLE: guests.tableName,
   GRANT_TABLE: grants.tableName,
+  DEVICE_TABLE: phones.tableName,
   LINK_TABLE: links.tableName,
   USER_POOL_ID: userPool.userPoolId,
 }))

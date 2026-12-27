@@ -77,6 +77,13 @@ link to it.
   line. The shortcut is built and signed by `scripts/build-shortcut.mjs` on a signed-in Mac and
   committed as `public/yall-texts.shortcut`; it refuses texts without a yall invite link, since any
   page can ask iOS to run it. Hosts install it once, so keep what it takes stable.
+- **Replies become notifications** in `amplify/functions/rsvp-push/`, off the Rsvp table's stream, so a
+  guest never waits for one. New replies and real changes only (`isNews`). It reads the host's
+  iPhones from the `Devices` table (written by `rememberDevice`, `functions/devices/`), and sends
+  through the SNS platform application `yall`. Only the iOS app gets them (`features/activity/pushApi.ts`).
+- **The activity feed** (`/activity`, `src/features/activity/`) is where a notification leads: every
+  reply to every event by `updatedAt`. A reply is one row, so the feed shows a guest's latest answer,
+  not each one. `shared/replyNews.ts` words it for both.
 - **Guests see the list too**, when `showGuestList` is on: going, maybe, and `invited` (on the host's
   list, no answer yet), names only. `Guest.id` is the secret in a personal link and `phone` is the
   host's, so neither may ever reach an `Invite`. Who declined is never shown.

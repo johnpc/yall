@@ -21,9 +21,15 @@ export interface EventDetails {
   showGuestList: boolean;
 }
 
-export type HostRsvp = Rsvp & { id: string; eventId: string; createdAt: string; guestId?: string };
+export type HostRsvp = Rsvp & {
+  id: string;
+  eventId: string;
+  createdAt: string;
+  updatedAt: string;
+  guestId?: string;
+};
 /** What the host leaves for guests once it's over: a note, and a link to photos or the like. */
-export interface AfterParty {
+interface AfterParty {
   afterNote: string;
   afterLink: string;
 }

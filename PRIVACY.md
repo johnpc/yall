@@ -22,6 +22,9 @@ December 26, 2026.
   only you decide whether to send it. "Text invites" hands your guests' numbers and messages to a
   shortcut you add to Apple's Shortcuts app, which sends them from your own phone. yall remembers
   when you texted each guest, so you don't text them twice.
+- **Notifications**: if you turn them on in the iOS app, yall keeps your iPhone's push address and
+  sends each reply (the guest's name, answer and note, and the event's name) to it through Amazon SNS
+  and Apple. Signing out, deleting your account or turning notifications off ends that.
 - **The muse**: when you tap "Write the details" or "Draw a banner", the event's title, time, place,
   your notes and the vibe you picked are sent to a language model (Anthropic Claude, via Amazon
   Bedrock) or an image model (Google Gemini) to produce the text or picture. Nothing else is sent,

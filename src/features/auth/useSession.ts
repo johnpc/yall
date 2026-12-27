@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { persistOptions } from '../../lib/queryClient';
+import { forgetDevice } from '../activity/pushApi';
 import { fetchHost, signOut } from './authApi';
 
 const SESSION_KEY = ['session'];
@@ -41,5 +42,8 @@ export function useFinishSignIn() {
 
 export function useSignOut() {
   const client = useQueryClient();
-  return useMutation({ mutationFn: signOut, onSuccess: () => leave(client) });
+  return useMutation({
+    mutationFn: () => forgetDevice().then(signOut),
+    onSuccess: () => leave(client),
+  });
 }

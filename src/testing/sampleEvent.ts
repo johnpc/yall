@@ -9,6 +9,7 @@ export const sampleRsvp = (change: Partial<HostRsvp> = {}): HostRsvp => ({
   note: 'Bringing salad',
   guests: [],
   createdAt: '2026-12-20T00:00:00Z',
+  updatedAt: '2026-12-20T00:00:00Z',
   ...change,
 });
 

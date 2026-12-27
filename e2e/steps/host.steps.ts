@@ -125,6 +125,28 @@ Then(
     await expect(row.getByText(status, { exact: true })).toBeVisible({ timeout: POLL_BUDGET });
   },
 );
+When('they open the activity feed', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Activity' }).click();
+});
+Then(
+  'under {string} it says {string}, then {string}',
+  async ({ page }, day: string, first: string, second: string) => {
+    const section = page.locator('.activity section', {
+      has: page.getByText(day, { exact: true }),
+    });
+    await expect(section.locator('li strong')).toHaveText([first, second], {
+      timeout: POLL_BUDGET,
+    });
+  },
+);
+When('they tap {string} in the feed', async ({ page }, news: string) => {
+  await page.locator('.activity').getByText(news).click();
+});
+Then('they are on the event page of {string}', async ({ page, world }, title: string) => {
+  await expect(page).toHaveURL(new RegExp(`/events/${world.slug}$`));
+  await expect(shown(page).locator('.event-page').getByText(title)).toBeVisible();
+});
 When('they reload the page', async ({ page }) => void (await page.reload()));
 When('they open the event on their iPhone', async ({ page }) => {
   await page.addInitScript(() =>

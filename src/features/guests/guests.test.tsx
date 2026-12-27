@@ -16,7 +16,7 @@ const { native, pick, addListener } = vi.hoisted(() => ({
 }));
 vi.mock('@capacitor/core', async (actual) => ({
   ...(await actual<typeof import('@capacitor/core')>()),
-  Capacitor: { isNativePlatform: native },
+  Capacitor: { isNativePlatform: native, getPlatform: () => 'web' },
   registerPlugin: () => ({ pick }),
 }));
 vi.mock('@capacitor/app', () => ({ App: { addListener } }));

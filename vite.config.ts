@@ -60,7 +60,7 @@ export default defineConfig({
       provider: 'istanbul',
       reporter: ['text', 'json', 'json-summary'],
       include: [
-        '{src,shared,server,guest,amplify/auth,amplify/functions/apple-links}/**/*.{ts,tsx}',
+        '{src,shared,server,guest,amplify/auth,amplify/functions/{apple-links,devices,rsvp-push}}/**/*.{ts,tsx}',
       ],
       exclude: [
         '**/*.test.{ts,tsx}',

@@ -8,8 +8,9 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import { settingsOutline } from 'ionicons/icons';
+import { notificationsOutline, settingsOutline } from 'ionicons/icons';
 import { LoadState } from '../../components/LoadState';
+import { NotifyCard } from '../activity/NotifyCard';
 import { EventLinks } from './EventLinks';
 import { groupByTiming } from './summary';
 import { useEvents } from './useEvents';
@@ -31,6 +32,9 @@ export function EventListPage() {
         <IonToolbar>
           <IonTitle className="display">yall</IonTitle>
           <IonButtons slot="end">
+            <IonButton routerLink="/activity" aria-label="Activity">
+              <IonIcon slot="icon-only" icon={notificationsOutline} />
+            </IonButton>
             <IonButton routerLink="/settings" aria-label="Settings">
               <IonIcon slot="icon-only" icon={settingsOutline} />
             </IonButton>
@@ -43,6 +47,7 @@ export function EventListPage() {
             <IonButton expand="block" routerLink="/new">
               Create an event
             </IonButton>
+            <NotifyCard />
             <EventLinks title="Happening now" events={happening} />
             <EventLinks title="Coming up" events={upcoming} />
             <EventLinks title="Past" events={over} />

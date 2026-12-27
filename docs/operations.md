@@ -32,6 +32,18 @@ What runs where, and what tells you when it breaks.
   `/amplify/<appId>/main/GEMINI_API_KEY`) and per sandbox (`npx ampx sandbox secret set`). Never in
   the repo, never in `amplify_outputs.json`.
 
+## Notifications
+
+Pushes go through an SNS platform application named `yall` in us-west-2, which holds the key that
+Apple trusts. Until it exists, the `rsvp-push` Lambda logs "Push skipped" and nothing else breaks.
+To make it, with an APNs key from the developer portal (Keys → Apple Push Notifications service):
+
+```
+AWS_PROFILE=personal bash scripts/setup-push.sh AuthKey_<KEYID>.p8
+```
+
+The App ID needs the Push Notifications capability, or the TestFlight build can't be signed.
+
 ## Shipping the iOS app
 
 - `.github/workflows/ios-deploy.yml` runs on the Mac mini after CI passes on `main` and uploads to

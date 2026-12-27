@@ -13,6 +13,12 @@ vi.mock('@capacitor/core', async (original) => ({
 const linkApple = vi.hoisted(() => vi.fn());
 vi.mock('../../lib/backend', () => ({ backend: { mutations: { linkApple } } }));
 vi.mock('aws-amplify/auth');
+// Notifications have tests of their own; jsdom has no such plugin.
+vi.mock('../activity/pushApi', () => ({
+  readPermission: async () => 'none',
+  startPush: () => () => undefined,
+  forgetDevice: async () => undefined,
+}));
 vi.hoisted(() => vi.stubEnv('VITE_APPLE_SERVICES_ID', 'com.johncorser.yall.signin'));
 const auth = vi.mocked(cognito, { partial: true, deep: true });
 

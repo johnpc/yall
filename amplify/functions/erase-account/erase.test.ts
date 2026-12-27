@@ -29,6 +29,8 @@ function seed() {
   world.guests.set('party/g1', { eventId: 'party', id: 'g1', owner } as never);
   world.grants.set('grant1', { id: 'grant1', owner });
   world.grants.set('grant2', { id: 'grant2', owner: ownerOf(ned) });
+  world.devices.set('phone1', { id: 'phone1', owner });
+  world.devices.set('phone2', { id: 'phone2', owner: ownerOf(ned) });
 }
 
 beforeEach(() => {
@@ -44,7 +46,13 @@ const erase = () =>
     db: world.db,
     s3: s3 as never,
     cognito: cognito as never,
-    tables: { events: 'events', rsvps: 'rsvps', guests: 'guests', grants: 'grants' },
+    tables: {
+      events: 'events',
+      rsvps: 'rsvps',
+      guests: 'guests',
+      grants: 'grants',
+      devices: 'devices',
+    },
     bucket: 'banners',
     userPoolId: 'pool',
     unlinkApple,
@@ -57,6 +65,7 @@ describe('erasing an account', () => {
     expect([...world.rsvps.keys()]).toEqual(['neds/r2']);
     expect(world.guests.size).toBe(0);
     expect([...world.grants.keys()]).toEqual(['grant2']);
+    expect([...world.devices.keys()]).toEqual(['phone2']);
   });
 
   it('throws away the banners the muse drew for them', async () => {

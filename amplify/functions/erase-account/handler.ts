@@ -27,6 +27,7 @@ export const handler = async ({ identity }: EraseEvent): Promise<boolean> => {
       rsvps: need('RSVP_TABLE'),
       guests: need('GUEST_TABLE'),
       grants: need('GRANT_TABLE'),
+      devices: need('DEVICE_TABLE'),
     },
     bucket: need('BANNER_BUCKET'),
     userPoolId: need('USER_POOL_ID'),

@@ -1,5 +1,6 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
 import { appleLinks } from '../functions/apple-links/resource';
+import { devices } from '../functions/devices/resource';
 import { eraseAccount } from '../functions/erase-account/resource';
 import { muse } from '../functions/muse/resource';
 
@@ -95,6 +96,14 @@ const schema = a.schema({
     .arguments({ code: a.string().required(), client: a.string().required() })
     .returns(a.boolean())
     .handler(a.handler.function(appleLinks))
+    .authorization((allow) => [allow.authenticated()]),
+
+  /** Tells this iPhone about replies from now on, or with `keep` false, stops. */
+  rememberDevice: a
+    .mutation()
+    .arguments({ token: a.string().required(), keep: a.boolean().required() })
+    .returns(a.boolean())
+    .handler(a.handler.function(devices))
     .authorization((allow) => [allow.authenticated()]),
 
   /** Deletes the signed-in host's account and everything in it (functions/erase-account). */

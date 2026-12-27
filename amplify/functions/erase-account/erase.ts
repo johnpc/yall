@@ -19,6 +19,7 @@ interface Tables {
   rsvps: string;
   guests: string;
   grants: string;
+  devices: string;
 }
 
 interface Deps {
@@ -64,6 +65,7 @@ export function createEraser({ db, s3, cognito, tables, bucket, userPoolId, unli
   return async (account: Account): Promise<void> => {
     const owner = ownerOf(account);
     await dropAll(tables.grants, 'byOwner', owner, byId);
+    await dropAll(tables.devices, 'byOwner', owner, byId);
     const events = await dropAll(tables.events, 'eventsByOwnerAndStartsAt', owner, byId);
     await Promise.all(
       events.flatMap(({ bannerKey }) => (bannerKey ? [dropBanner(bannerKey)] : [])),

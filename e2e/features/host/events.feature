@@ -70,6 +70,18 @@ Feature: Hosting an event
     When a guest named "Ana Ruiz" replies "going" with a party of 3
     Then the host sees "Ana Ruiz" without reloading
 
+  Scenario: The activity feed shows each reply as it came in
+    Given a new host signs up as "June Park"
+    And they create "Lake day" at "Independence Lake" with the "Splash" look
+    When a guest named "Ana Ruiz" replies "going" with a party of 3
+    And "Cy Park" replies "maybe" on their own
+    And they open the activity feed
+    Then under "Today" it says "Cy Park might come", then "Ana Ruiz is going, party of 3"
+    When a guest named "Ana Ruiz" replies "no" with a party of 1
+    Then under "Today" it says "Ana Ruiz updated their reply: can’t make it", then "Cy Park might come"
+    When they tap "Cy Park might come" in the feed
+    Then they are on the event page of "Lake day"
+
   Scenario: One host can't see another's events
     Given a host is throwing "Secret party" at "Somewhere"
     And a new host signs up as "Nosy Ned"
