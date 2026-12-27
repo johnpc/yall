@@ -1,6 +1,6 @@
 import { screen, waitFor, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderApp, tap, typeInto } from '../../testing/renderApp';
+import { renderApp, tap } from '../../testing/renderApp';
 import { sampleEvent, sampleRsvp } from '../../testing/sampleEvent';
 import * as authApi from '../auth/authApi';
 import * as eventsApi from '../events/eventsApi';
@@ -78,7 +78,7 @@ describe('the guest list', () => {
     );
   });
 
-  it('adds someone by hand and from the address book', async () => {
+  it('invites people from the address book', async () => {
     const add = vi
       .spyOn(guestsApi, 'addGuest')
       .mockImplementation(async (eventId, name, phone) => ({
@@ -93,19 +93,20 @@ describe('the guest list', () => {
     try {
       renderApp('/events/event-1');
       await screen.findByText('Sam Lee');
-      // The form stays folded while the list has people.
+      // Typing a name and number by hand is gone: contacts are the way on.
       expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
-      await tap('Add someone');
-      typeInto('Name', 'Dee Park');
-      typeInto('Phone', '989-555-0103');
-      fireEvent.click(screen.getByText('Add to the list'));
-      await waitFor(() => expect(add).toHaveBeenCalledWith('event-1', 'Dee Park', '989-555-0103'));
-      await tap('From contacts');
+      await tap('Invite from contacts');
       await waitFor(() => expect(add).toHaveBeenCalledWith('event-1', 'Cy Park', '989-555-0102'));
-      expect(add).toHaveBeenCalledTimes(2);
+      expect(add).toHaveBeenCalledTimes(1);
     } finally {
       Object.assign(navigator, { contacts: undefined });
     }
+  });
+
+  it('hides the contacts button where there is no picker', async () => {
+    renderApp('/events/event-1');
+    await screen.findByText('Sam Lee');
+    expect(screen.queryByText('Invite from contacts')).not.toBeInTheDocument();
   });
 
   it('uses the iOS app’s picker, and takes a no for an answer', async () => {
@@ -123,10 +124,10 @@ describe('the guest list', () => {
     try {
       renderApp('/events/event-1');
       await screen.findByText('Sam Lee');
-      await tap('From contacts');
+      await tap('Invite from contacts');
       await waitFor(() => expect(add).toHaveBeenCalledWith('event-1', 'Ola Diaz', '989-555-0104'));
       pick.mockRejectedValueOnce(new Error('closed'));
-      await tap('From contacts');
+      await tap('Invite from contacts');
       await new Promise((settle) => setTimeout(settle, 20));
       expect(add).toHaveBeenCalledTimes(1);
     } finally {
@@ -167,7 +168,8 @@ describe('coming back from Shortcuts', () => {
       ids: ['keysam000001', 'keyana000001'],
     });
     expect(window.location.search).toBe('');
-    expect(await screen.findAllByText(/^Texted \w+ \d+$/)).toHaveLength(2);
+    // Ana has answered, so only Sam's row still says whether the invite went out.
+    expect(await screen.findAllByText(/^Texted \w+ \d+$/)).toHaveLength(1);
   });
 
   it('marks no one when the shortcut stopped part-way', async () => {

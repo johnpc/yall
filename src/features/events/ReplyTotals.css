@@ -1,0 +1,14 @@
+.reply-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 1rem 0;
+  border-block: 1px solid var(--yall-line);
+}
+.reply-totals dd {
+  margin: 0;
+  font-size: 2.5rem;
+}
+p.replies {
+  margin: 0;
+}

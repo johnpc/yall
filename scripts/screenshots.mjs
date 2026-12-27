@@ -83,20 +83,30 @@ async function seed(base) {
   for (const e of Object.values(events))
     await post(`${base}/fake`, { op: 'create', owner: HOST.owner, event: e });
   const guests = [
-    ['Ana Ruiz', 'going', 2, 'Bringing salad'],
+    ['Ana Ruiz', 'going', 2, 'Bringing salad', ['Eli']],
     ['Ben Osei', 'going', 1, ''],
     ['Cy Park', 'maybe', 3, 'Depends on the sitter'],
     ['Dee Lin', 'no', 1, 'Next time!'],
   ];
-  for (const [index, [name, status, partySize, note]] of guests.entries())
+  for (const [index, [name, status, partySize, note, brings = []]] of guests.entries())
     await fetch(`${base}/api/invites/${events.main.id}/rsvp`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         'x-guest-token': `seed-guest-${index}`.padEnd(64, '0'),
       },
-      body: JSON.stringify({ name, status, partySize, note }),
+      body: JSON.stringify({ name, status, partySize, note, guests: brings }),
     });
+  // The host's list: two who answered, one Ana is bringing, two still to answer.
+  const invited = ['Ana Ruiz', 'Ben Osei', 'Eli Brandt', 'Fay Wong', 'Gus Ito'];
+  for (const [index, name] of invited.entries()) {
+    const guest = { eventId: events.main.id, id: `seedguest${index}`.padEnd(12, '0'), name };
+    await post(`${base}/fake`, {
+      op: 'addGuest',
+      owner: HOST.owner,
+      guest: { ...guest, phone: `989-555-010${index}`, textedAt: null },
+    });
+  }
   return events;
 }
 
@@ -123,7 +133,11 @@ async function tour(page, events, snap) {
     await snap(name, fullPage);
   };
   await visit('/', 'Sunday supper', 'events');
-  await visit(`/events/${events.main.id}`, 'Ana Ruiz', 'event');
+  await visit(`/events/${events.main.id}`, 'Guest list', 'event');
+  await page.locator('details.guest-list summary').click();
+  await page.locator('details.more-actions summary').click();
+  await settle();
+  await snap('event-open', true);
   await visit(`/events/${events.ended.id}`, 'Ended', 'event-ended');
   await visit(`/events/${events.canceled.id}`, 'Bring event back', 'event-canceled');
   await visit('/new', 'Look', 'new-event');

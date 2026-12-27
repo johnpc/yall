@@ -1,9 +1,68 @@
-.guest-list {
+.guest-list summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.guest-list summary::-webkit-details-marker {
+  display: none;
+}
+.guest-list summary::after {
+  content: '›';
+  margin-left: auto;
+  color: var(--yall-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+.guest-list[open] summary::after {
+  transform: rotate(90deg);
+}
+.guest-list h2 {
+  margin: 0;
+}
+.guest-list[open] {
   display: grid;
   gap: 0.75rem;
 }
-.guest-list h2 {
-  margin: 0.5rem 0 0;
+.guest-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.guest-filter button {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--yall-line);
+  border-radius: 1rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.guest-filter button span {
+  color: var(--yall-muted);
+}
+.guest-filter button[aria-pressed='true'] {
+  border-color: var(--ion-color-primary);
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+.guest-filter button[aria-pressed='true'] span {
+  color: inherit;
+}
+.roster-party {
+  font-size: 0.875rem;
+}
+.roster-note,
+.guest-list .reply-again {
+  flex-basis: 100%;
+  margin: 0.125rem 0 0;
+}
+.guest-list .reply-again {
+  font-size: 0.875rem;
 }
 .guest-list ul {
   margin: 0;
@@ -35,39 +94,18 @@
 .roster-no {
   text-decoration: line-through;
 }
-.guest-actions,
-.add-guest-folded {
+.guest-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
-.guest-actions ion-button,
-.add-guest-folded ion-button {
+.guest-actions ion-button {
   margin: 0;
 }
 .shortcut-hint {
   margin: -0.25rem 0 0;
   font-size: 0.875rem;
-}
-.add-guest {
-  display: grid;
-  gap: 0.75rem;
-}
-.add-guest > div,
-.guest-texts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-@media (min-width: 36rem) {
-  .add-guest {
-    grid-template-columns: 1fr 1fr;
-  }
-  .add-guest > div,
-  .add-guest p {
-    grid-column: 1 / -1;
-  }
 }
 .guest-list li > div {
   flex-wrap: wrap;

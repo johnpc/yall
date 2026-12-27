@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { sampleEvent, sampleRsvp } from '../../testing/sampleEvent';
-import { groupByTiming, groupReplies } from './summary';
+import { groupByTiming, replyTotals } from './summary';
 
 it('counts people, not replies', () => {
-  const groups = groupReplies([
+  const groups = replyTotals([
     sampleRsvp(),
     sampleRsvp({ id: '2', name: 'Ben Osei', partySize: 1 }),
     sampleRsvp({ id: '3', name: 'Cy Park', status: 'no', partySize: 1 }),

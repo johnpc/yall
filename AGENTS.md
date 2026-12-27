@@ -52,7 +52,20 @@ link to it.
   `after`, `guest/after.ts`, the Clip's card), and the event page offers `AfterParty` to write
   them. Only `isWebAddress` links (http or https) are ever rendered as links. They live beside
   `canceled` on `HostEvent`, not in `EventDetails`, so the editor never overwrites them.
-- **Make the next one** (`/events/:id/next`) opens the editor with `nextDraft`: the same event four
+- **Who a typed name means is `shared/names.ts`.** Guests name plus-ones loosely ("Shai 🥄") and
+  spell themselves their own way ("Kody", "Kim"); the host's list has address-book names.
+  `resolve` matches exactly, then nearly (same last name, a short form or one letter off), then
+  by first name alone, and only when one person on the list fits. `shared/roster.ts` uses it, so a
+  guest someone else answered for stands with that answer (`standing().via`), on the host's list
+  and in the invite's Invited group alike.
+- **The event page has one guest list** (`src/features/guests/rows.ts`): everyone invited plus
+  anyone who replied without being on it, one row each, going → maybe → can't go → no reply, with
+  a filter. It starts folded; the headcount and the Text/Nudge/Remind buttons sit above it. Guests
+  join the list only from contacts ("Invite from contacts" beside "Share invite"); there is no
+  form for typing a name and number. Repeat, cancel and delete live under "More actions", each
+  with a line saying what it does; a canceled event offers "Bring event back" where the share
+  button was.
+- **Repeat this event** (`/events/:id/next`) opens the editor with `nextDraft`: the same event four
   weeks on (same weekday and hour), saved as a new event. `useCopyGuests` then puts the old guest
   list on it, each guest with a fresh personal link; replies never carry over.
 - Web addresses in the details become links (`shared/links.ts` on the server, `NSDataDetector` in

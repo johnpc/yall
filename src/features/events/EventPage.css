@@ -2,24 +2,25 @@
   display: grid;
   gap: 1.25rem;
 }
-/* Wide screens: the invite, how to send it and who was invited on the left; who answered on the right. */
+/* Wide screens: the invite and how to send it on the left; who's coming on the right. */
 @media (min-width: 48rem) {
   .event-page {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      'card replies'
-      'share replies'
-      'guests replies'
-      'after replies'
-      'footer footer';
+      'card people'
+      'share people'
+      'after people'
+      'more people';
+    /* The tall list on the right spills its height into the last row, not between the left's. */
+    grid-template-rows: auto auto auto 1fr;
     align-items: start;
     column-gap: 2.5rem;
   }
   .event-page > .invite-card {
     grid-area: card;
   }
-  .event-page > .replies {
-    grid-area: replies;
+  .event-page > .event-people {
+    grid-area: people;
   }
   .event-page > .share-panel,
   .event-page > .event-closed {
@@ -28,35 +29,36 @@
   .event-page > .after-party {
     grid-area: after;
   }
-  .event-page > .guest-list {
-    grid-area: guests;
-  }
-  .event-page > footer {
-    grid-area: footer;
+  .event-page > .more-actions {
+    grid-area: more;
   }
 }
 .share-panel > div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-}
-/* On a phone the actions stack; on a wide screen they share a row, the first on its own side. */
-.event-page footer {
-  display: grid;
-  gap: 0.25rem;
-}
-@media (min-width: 48rem) {
-  .event-page footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-  }
-  .event-page footer ion-button:first-child:not(:last-child) {
-    margin-right: auto;
-  }
 }
 .event-closed {
   margin: 0;
   padding: 0 0.25rem;
+}
+.event-closed p {
+  margin: 0 0 0.5rem;
+}
+.event-people {
+  display: grid;
+  gap: 1rem;
+}
+.more-actions summary {
+  padding: 0.5rem 0.25rem;
+  color: var(--yall-muted);
+  cursor: pointer;
+}
+.more-actions ion-list {
+  margin: 0.25rem 0 0;
+}
+.more-actions p {
+  white-space: normal;
 }
 .after-party {
   display: grid;

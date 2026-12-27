@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
 import { sampleEvent } from '../../testing/sampleEvent';
@@ -118,7 +118,8 @@ describe('an event', () => {
   it('removes a reply', async () => {
     const remove = vi.spyOn(eventsApi, 'removeRsvp').mockResolvedValue();
     renderApp('/events/event-1');
-    await tap('Remove');
+    const row = (await screen.findByText('Ana Ruiz')).closest('li');
+    fireEvent.click(row?.querySelector('ion-button:last-of-type') as Element);
     await waitFor(() => expect(screen.queryByText('Ana Ruiz')).not.toBeInTheDocument());
     expect(remove.mock.calls[0]?.[0]).toMatchObject({ eventId: 'event-1', id: 'rsvp-1' });
   });
@@ -144,7 +145,7 @@ describe('an event', () => {
     expect(await screen.findByText('Ended')).toBeInTheDocument();
     expect(screen.getByText(/no longer takes replies/)).toBeInTheDocument();
     expect(screen.getByText('No one replied.')).toBeInTheDocument();
-    expect(screen.queryByText('Send the invite')).not.toBeInTheDocument();
+    expect(screen.queryByText('Share invite')).not.toBeInTheDocument();
     expect(screen.queryByText('Cancel event')).not.toBeInTheDocument();
     expect(screen.getByText('Delete event')).toBeInTheDocument();
   });
@@ -177,7 +178,7 @@ describe('an event', () => {
     renderApp('/events/event-1');
     expect(await screen.findByText('Bring event back')).toBeInTheDocument();
     expect(screen.getByText(/Bring it back to take replies again/)).toBeInTheDocument();
-    expect(screen.queryByText('Send the invite')).not.toBeInTheDocument();
+    expect(screen.queryByText('Share invite')).not.toBeInTheDocument();
   });
 
   it('says when an event is gone', async () => {
@@ -303,7 +304,7 @@ describe('the event form', () => {
       startsAt: '2027-02-14T00:00:00.000Z',
       endsAt: '2027-02-14T03:00:00.000Z',
     });
-    expect(await screen.findByText('Make the next one')).toBeInTheDocument();
+    expect(await screen.findByText('Repeat this event')).toBeInTheDocument();
   });
 
   it('saves an edit', async () => {

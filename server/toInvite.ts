@@ -1,4 +1,4 @@
-import { people, sameName, type Person } from '../shared/headcount';
+import { people } from '../shared/headcount';
 import type { Invite, Rsvp } from '../shared/invite';
 import { waitingOn } from '../shared/roster';
 import { bannerPath } from './banners';
@@ -8,13 +8,11 @@ import { toRsvp, type EventItem, type GuestItem, type RsvpItem } from './items';
 const MAX_NAMES = 500;
 
 /** Names on the host's list who haven't answered, nor been spoken for by whoever is bringing them. */
-const stillInvited = (guests: GuestItem[], rsvps: RsvpItem[], everyone: Person[]): string[] =>
+const stillInvited = (guests: GuestItem[], rsvps: RsvpItem[]): string[] =>
   waitingOn(
     guests,
     rsvps.map((item) => ({ ...toRsvp(item), guestId: item.guestId })),
-  )
-    .map(({ name }) => name)
-    .filter((name) => !everyone.some((person) => sameName(person.name, name)));
+  ).map(({ name }) => name);
 
 /** The invite as guests see it: no owner, no notes, and names only when the host shares the list. */
 export function toInvite(event: EventItem, rsvps: RsvpItem[], guests: GuestItem[]): Invite {
@@ -49,6 +47,6 @@ export function toInvite(event: EventItem, rsvps: RsvpItem[], guests: GuestItem[
     goingCount: going.length,
     guests: names('going'),
     maybes: names('maybe'),
-    invited: event.showGuestList ? stillInvited(guests, rsvps, everyone).slice(0, MAX_NAMES) : [],
+    invited: event.showGuestList ? stillInvited(guests, rsvps).slice(0, MAX_NAMES) : [],
   };
 }

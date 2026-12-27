@@ -12,35 +12,32 @@ import { LoadState } from '../../components/LoadState';
 import { eventPhase, isOpen } from '../../../shared/phase';
 import { untexted } from '../../../shared/roster';
 import { canTextEveryone } from '../guests/batch';
+import { GuestActions } from '../guests/GuestActions';
+import { GuestList } from '../guests/GuestList';
 import { useGuests } from '../guests/useGuests';
 import { bannerUrl } from '../../lib/inviteLink';
 import { AfterParty } from './AfterParty';
+import { ClosedNotice } from './ClosedNotice';
 import type { HostEvent } from './eventsApi';
 import { InviteCard } from './InviteCard';
-import { GuestList } from '../guests/GuestList';
-import { ReplyList } from './ReplyList';
+import { MoreActions } from './MoreActions';
+import { ReplyTotals } from './ReplyTotals';
 import { SharePanel } from './SharePanel';
-import { EventFooter } from './EventFooter';
 import { eventWhen, PHASE_LABELS } from './summary';
 import { useEvent } from './useEvents';
 import './EventPage.css';
 
-/** Why the invite can't be sent, in the host's words. */
-const CLOSED_HELP = {
-  canceled: 'Guests who open the link see that it’s canceled. Bring it back to take replies again.',
-  over: 'This event has ended, so the link no longer takes replies.',
-} as const;
-
 function EventDetail({ event }: { event: HostEvent }) {
   const phase = eventPhase(event, new Date());
+  const open = isOpen(phase);
   const { guests } = useGuests(event.id);
   // While invites still have to go out to the list, texting them is the job; the link steps back.
-  const texting = isOpen(phase) && canTextEveryone() && untexted(guests, event.rsvps).length > 0;
+  const texting = open && canTextEveryone() && untexted(guests, event.rsvps).length > 0;
   const fresh = event.rsvps.length === 0;
-  const share = isOpen(phase) ? (
+  const share = open ? (
     <SharePanel event={event} primary={!texting} />
   ) : (
-    <p className="muted event-closed">{CLOSED_HELP[phase]}</p>
+    <ClosedNotice event={event} />
   );
   return (
     <div className="page event-page">
@@ -53,11 +50,14 @@ function EventDetail({ event }: { event: HostEvent }) {
         {PHASE_LABELS[phase] && <strong>{PHASE_LABELS[phase]}</strong>}
       </InviteCard>
       {fresh && share}
-      <ReplyList event={event} />
+      <div className="event-people">
+        <ReplyTotals event={event} />
+        {open && <GuestActions event={event} />}
+        <GuestList event={event} />
+      </div>
       {!fresh && share}
       {phase === 'over' && <AfterParty event={event} />}
-      <GuestList event={event} />
-      <EventFooter event={event} />
+      <MoreActions event={event} />
     </div>
   );
 }

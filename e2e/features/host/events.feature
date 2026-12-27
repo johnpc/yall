@@ -37,6 +37,16 @@ Feature: Hosting an event
     Then the guest list shows "Sam Lee" as "Going"
     And they can nudge 1 and remind 1
 
+  Scenario: A friend who answers for someone on the list answers for them
+    Given a new host signs up as "June Park"
+    And they create "Trivia night" at "Our living room" with the "Campfire" look
+    When they add "Sam Lee" at "989-555-0100" to the guest list
+    And they add "Dee Park" at "989-555-0101" to the guest list
+    And "Ana Ruiz" replies "going" and brings "Dee 🎉"
+    Then the guest list shows "Dee Park" as "Going"
+    And the guest list says "Ana Ruiz" replied for "Dee Park"
+    And they can nudge 1 and remind 1
+
   Scenario: A reload never loses an event made a moment ago
     Given a new host signs up as "June Park"
     And they create "Pop-up picnic" at "The park" with the "Porch" look
