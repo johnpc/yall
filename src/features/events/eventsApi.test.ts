@@ -1,11 +1,12 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { sampleEvent, sampleRsvp } from '../../testing/sampleEvent';
 import * as authApi from '../auth/authApi';
-import { createEvent, deleteEvent, fetchEvents, removeRsvp, updateEvent } from './eventsApi';
+import { createEvent, deleteEvent, fetchEvents, updateEvent } from './eventsApi';
+import { answerFor, removeRsvp } from './repliesApi';
 
 const { Event, Rsvp } = vi.hoisted(() => ({
   Event: { eventsByOwner: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
-  Rsvp: { rsvpsByOwner: vi.fn(), delete: vi.fn() },
+  Rsvp: { rsvpsByOwner: vi.fn(), delete: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));
 vi.mock('../../lib/backend', () => ({ backend: { models: { Event, Rsvp } } }));
 
@@ -66,4 +67,28 @@ it('turns a failure into a sentence for the host', async () => {
   Event.create.mockResolvedValue(refused);
   await expect(fetchEvents()).rejects.toThrow('Couldn’t load your events.');
   await expect(createEvent(row)).rejects.toThrow('Couldn’t create the event. Try again.');
+});
+
+it('writes the host’s answer as one row per guest, replaced when they answer again', async () => {
+  Rsvp.create.mockResolvedValue({ data: {}, errors: undefined });
+  Rsvp.update.mockResolvedValue({ data: {}, errors: undefined });
+  const answer = {
+    eventId: 'e1',
+    guestId: 'keysam000001',
+    name: 'Sam Lee',
+    status: 'going' as const,
+  };
+  await answerFor({ ...answer, again: false });
+  expect(Rsvp.create).toHaveBeenCalledWith({
+    eventId: 'e1',
+    id: 'host-keysam000001',
+    guestId: 'keysam000001',
+    name: 'Sam Lee',
+    status: 'going',
+    partySize: 1,
+    note: '',
+    guests: [],
+  });
+  await answerFor({ ...answer, status: 'no', again: true });
+  expect(Rsvp.update.mock.calls[0]?.[0]).toMatchObject({ id: 'host-keysam000001', status: 'no' });
 });

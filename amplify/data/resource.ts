@@ -56,7 +56,10 @@ const schema = a.schema({
     })
     .identifier(['eventId', 'id'])
     .secondaryIndexes((index) => [index('owner').queryField('rsvpsByOwner')])
-    .authorization((allow) => [allow.ownerDefinedIn('owner').to(['read', 'delete'])]),
+    // Hosts write only the answers they take for a guest in person (`shared/hostAnswer.ts`).
+    .authorization((allow) => [
+      allow.ownerDefinedIn('owner').to(['create', 'read', 'update', 'delete']),
+    ]),
 
   /** The host's guest list: who they invited, with a personal link each. Written by the host. */
   Guest: a

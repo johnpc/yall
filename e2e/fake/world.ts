@@ -1,4 +1,4 @@
-import type { EventChange, HostEvent } from '../../src/features/events/eventsApi';
+import type { EventChange, HostEvent, HostRsvp } from '../../src/features/events/eventsApi';
 import type { HostGuest, Texted } from '../../src/features/guests/guestsApi';
 import { createGrants } from '../../server/connect/grants';
 import type { VerifyHost } from '../../server/connect/host';
@@ -15,6 +15,7 @@ export type FakeCall =
   | { op: 'update'; owner: string; input: EventChange }
   | { op: 'delete'; owner: string; id: string }
   | { op: 'removeReply'; owner: string; eventId: string; id: string }
+  | { op: 'answerFor'; owner: string; reply: HostRsvp }
   | { op: 'listGuests'; owner: string }
   | { op: 'addGuest'; owner: string; guest: HostGuest }
   | { op: 'removeGuest'; owner: string; eventId: string; id: string }
@@ -102,6 +103,17 @@ export function createWorld() {
     }
     if (call.op === 'delete' && owned) events.delete(call.id);
     if (call.op === 'removeReply') rsvps.delete(`${call.eventId}/${call.id}`);
+    if (call.op === 'answerFor' && events.get(call.reply.eventId)?.owner === call.owner) {
+      const key = `${call.reply.eventId}/${call.reply.id}`;
+      const createdAt = rsvps.get(key)?.createdAt ?? stamp;
+      rsvps.set(key, {
+        ...call.reply,
+        owner: call.owner,
+        createdAt,
+        updatedAt: stamp,
+        __typename: 'Rsvp',
+      });
+    }
     const replies = mine(rsvps, call.owner);
     return mine(events, call.owner).map((event) => ({
       ...event,

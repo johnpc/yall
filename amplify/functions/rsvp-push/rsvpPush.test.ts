@@ -58,6 +58,11 @@ describe('telling the host', () => {
     expect(push.mock.calls[0]?.[1].body).toBe('Ana Ruiz updated their reply: can’t make it');
   });
 
+  it('doesn’t tell the host about an answer they typed in themselves', async () => {
+    await notify({ after: reply({ id: 'host-keysam000001', guestId: 'keysam000001' }) });
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it('forgets a phone Apple says is gone', async () => {
     push.mockResolvedValue(false);
     await notify({ after: reply() });

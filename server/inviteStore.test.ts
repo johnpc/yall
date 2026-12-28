@@ -70,6 +70,34 @@ describe('finding an invite', () => {
     expect(JSON.stringify(invite)).not.toContain('Dee Lin');
   });
 
+  it('ignores replies and guests another host slipped under this event', async () => {
+    const { store, rsvps, guests } = setUp();
+    const stamp = { createdAt: '', updatedAt: '' };
+    rsvps.set('abc/host-keymal000001', {
+      ...rsvp,
+      ...stamp,
+      id: 'host-keymal000001',
+      eventId: 'abc',
+      owner: 'sub::mallory',
+      name: 'Fake Guest',
+      partySize: 9,
+      __typename: 'Rsvp',
+    });
+    guests.set('abc/keymal000001', {
+      ...stamp,
+      id: 'keymal000001',
+      eventId: 'abc',
+      owner: 'sub::mallory',
+      name: 'Planted Name',
+      phone: '1',
+      __typename: 'Guest',
+    });
+    const invite = await store.find('abc');
+    expect(invite).toMatchObject({ goingCount: 0, invited: [] });
+    expect(JSON.stringify(invite)).not.toMatch(/Fake Guest|Planted Name/);
+    expect(await store.invited('abc', 'keymal000001')).toBeNull();
+  });
+
   it('names who’s invited until they answer or someone brings them, never their key or number', async () => {
     const { store, guests } = setUp();
     for (const [id, name] of [

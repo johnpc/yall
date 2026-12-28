@@ -51,3 +51,13 @@ export const toRsvp = ({ name, status, partySize, note, guests }: RsvpItem): Rsv
   note,
   guests: guests ?? [],
 });
+
+/**
+ * Only the event's host may add to its replies and guest list. AppSync lets any signed-in host
+ * write rows with their own owner under any event id (slugs are public), so whatever is read by
+ * event id keeps only the rows its host owns.
+ */
+export const hostsOwn = <Row extends { owner: string }>(
+  event: Pick<EventItem, 'owner'> | undefined,
+  rows: Row[],
+): Row[] => (event ? rows.filter((row) => row.owner === event.owner) : []);

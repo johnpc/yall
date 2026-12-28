@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useListMutation } from '../../lib/useListMutation';
+import { answerRow, type HostAnswer } from './answerRow';
+import { answerFor, removeRsvp } from './repliesApi';
 import {
   createEvent,
   deleteEvent,
   fetchEvents,
-  removeRsvp,
   updateEvent,
   type EventChange,
   type HostEvent,
@@ -64,3 +65,14 @@ export const useRemoveRsvp = () =>
         : event,
     ),
   );
+
+/** The host's answer for a guest, shown at once in place of any earlier one. */
+export const useAnswerFor = () =>
+  useListMutation<HostEvent, HostAnswer>(EVENTS_KEY, answerFor, (list, answer) => {
+    const row = answerRow(answer);
+    return list.map((event) =>
+      event.id === answer.eventId
+        ? { ...event, rsvps: [...event.rsvps.filter((rsvp) => rsvp.id !== row.id), row] }
+        : event,
+    );
+  });
