@@ -53,7 +53,10 @@ What runs where, and what tells you when it breaks.
   the upload for iPad multitasking otherwise), and the app's entitlements name the clip in
   `com.apple.developer.associated-appclip-app-identifiers`.
 - The invite page adds the App Clip card only when the server has `APPLE_APP_STORE_ID`. Leave it
-  unset until the app is live on the App Store: the card points at a store listing.
+  unset until the app is live on the App Store: the card points at a store listing. Amplify hands
+  environment variables to the build, not to the running server, so `scripts/package-hosting.mjs`
+  writes the ones the server reads into `compute/default/server.env` and `server/main.ts` loads it.
+  Changing the variable in the console therefore takes a redeploy to reach the page.
 
 ## When something is wrong
 

@@ -1,7 +1,14 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import shell from '../dist/index.html?raw';
 import { createApp } from './app';
 import { liveBanners, liveMcp, liveStore } from './liveStore';
+
+// The packaging step writes the environment the server needs beside it (scripts/package-hosting.mjs);
+// a local run has the shell's.
+const envFile = fileURLToPath(new URL('server.env', import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const app = createApp({
   store: liveStore(),
