@@ -226,6 +226,11 @@ Then('they can nudge {int} and remind {int}', async ({ page }, nudge: number, re
     else await expect(row).toHaveCount(0);
   }
 });
+When('they mark {string} as {string}', async ({ page }, name: string, answer: string) => {
+  const row = (await openGuestList(page)).locator('li', { hasText: name });
+  await row.getByRole('button', { name: 'Set their RSVP' }).click();
+  await page.locator('ion-action-sheet').getByRole('button', { name: answer }).click();
+});
 When('{string} opens their personal link and says Going', async ({ page, world }, name: string) => {
   const { guests } = await (
     await page.request.post('/fake', { data: { op: 'listGuests', owner: world.owner } })

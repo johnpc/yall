@@ -52,4 +52,20 @@ describe('the guest list rows', () => {
     expect(filterRows(rows, 'going')).toHaveLength(3);
     expect(filterRows(rows, 'all')).toHaveLength(6);
   });
+
+  it('lets a guest’s own reply outrank the answer the host took for them', () => {
+    const zed = guest('g-zed', 'Zed Ames');
+    const host = sampleRsvp({
+      id: 'host-g-zed',
+      guestId: 'g-zed',
+      name: 'Zed Ames',
+      status: 'maybe',
+    });
+    expect(guestRows([zed], [host])[0]).toMatchObject({
+      status: 'maybe',
+      reply: { id: 'host-g-zed' },
+    });
+    const own = sampleRsvp({ id: 'own', guestId: 'g-zed', name: 'Zed Ames', status: 'no' });
+    expect(guestRows([zed], [host, own])).toMatchObject([{ status: 'no', reply: { id: 'own' } }]);
+  });
 });

@@ -67,6 +67,12 @@ link to it.
   event offers "Bring event back" where the share button was. The page opens with "You're
   hosting! (view as guest)", and the card carries the invite's badge (`describePhase`: "In 4
   days", "This event is canceled") with the place and details under it.
+- **Hosts can answer for a guest** who told them in person ("Set their RSVP" on a list row).
+  It is an ordinary `Rsvp` row the host writes through AppSync (create/update are allowed on
+  their own replies only), with the id `host-<guestId>` (`shared/hostAnswer.ts`) and the guest's
+  list name. Offered only while nobody else has answered for them. The guest's own reply through
+  their link carries the same name and is newer, so it outranks the host's; the push Lambda
+  skips host answers.
 - **Repeat this event** (`/events/:id/next`) opens the editor with `nextDraft`: the same event four
   weeks on (same weekday and hour), saved as a new event. `useCopyGuests` then puts the old guest
   list on it, each guest with a fresh personal link; replies never carry over.
@@ -177,7 +183,7 @@ link to it.
   or loosen an assertion to make it pass. Timing-dependent steps wait on a condition with a budget
   that is a multiple of the real delay (see `POLL_BUDGET`), never on a sleep.
 - **CI never touches AWS.** `npm run outputs:fake` writes a placeholder `amplify_outputs.json` and
-  `E2E_FAKE=1` swaps the two modules that talk to AWS (`eventsApi`, `authApi`) for `e2e/fake/`. The
+  `E2E_FAKE=1` swaps the modules that talk to AWS (`FAKES` in `e2e/fake/plugin.ts`) for `e2e/fake/`. The
   real invite server, page and script run unchanged on in-memory tables. Everything in
   `.github/workflows/ci.yml` runs on that; a job that needs the production backend is a job that
   doesn't belong in CI.

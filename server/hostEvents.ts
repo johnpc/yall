@@ -5,7 +5,7 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import type { Rsvp } from '../shared/invite';
 import { newSlug } from '../shared/slug';
-import { toRsvp, type EventItem } from './items';
+import { hostsOwn, toRsvp, type EventItem } from './items';
 import { ownedBy, queryAll } from './queryAll';
 import { connectTables, type TableNames } from './tables';
 
@@ -33,7 +33,7 @@ export function createHostEvents(db: DynamoDBDocumentClient, names: TableNames) 
     list: (owner: string) =>
       queryAll<EventItem>(db, ownedBy(owner, eventTable, 'eventsByOwnerAndStartsAt')),
     replies: async (event: EventItem): Promise<Rsvp[]> =>
-      (await tables.rsvps(event.id)).map(toRsvp),
+      hostsOwn(event, await tables.rsvps(event.id)).map(toRsvp),
     create(owner: string, fields: EventFields): Promise<EventItem> {
       const now = new Date().toISOString();
       const event = {

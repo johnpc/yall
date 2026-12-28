@@ -6,6 +6,7 @@ import * as authApi from '../auth/authApi';
 import * as guestsApi from '../guests/guestsApi';
 import { toLocalInput } from './localTime';
 import * as eventsApi from './eventsApi';
+import * as repliesApi from './repliesApi';
 import * as museApi from './museApi';
 
 vi.mock('../../lib/backend', () => ({ backend: {} }));
@@ -116,7 +117,7 @@ describe('an event', () => {
   });
 
   it('removes a reply', async () => {
-    const remove = vi.spyOn(eventsApi, 'removeRsvp').mockResolvedValue();
+    const remove = vi.spyOn(repliesApi, 'removeRsvp').mockResolvedValue();
     renderApp('/events/event-1');
     const row = (await screen.findByText('Ana Ruiz')).closest('li');
     fireEvent.click(row?.querySelector('ion-button:last-of-type') as Element);

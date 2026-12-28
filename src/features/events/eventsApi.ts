@@ -4,6 +4,7 @@ import { backend } from '../../lib/backend';
 import { fetchHost } from '../auth/authApi';
 import { allPages, unwrap } from './appsync';
 import { newSlug } from '../../../shared/slug';
+import { removeRsvp } from './repliesApi';
 
 export interface EventDetails {
   title: string;
@@ -86,10 +87,6 @@ export type EventChange = {
 
 export async function updateEvent({ id, change }: EventChange): Promise<void> {
   await unwrap(backend.models.Event.update({ id, ...change }), 'Couldn’t save your changes.');
-}
-
-export async function removeRsvp({ eventId, id }: Pick<HostRsvp, 'eventId' | 'id'>): Promise<void> {
-  await unwrap(backend.models.Rsvp.delete({ eventId, id }), 'Couldn’t remove that reply.');
 }
 
 /** The event goes first, so its link stops taking replies before they're cleared. */

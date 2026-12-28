@@ -1,5 +1,6 @@
 import { GetCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { EventItem, RsvpItem } from '../../../server/items';
+import { byHost } from '../../../shared/hostAnswer';
 import { replyNews } from '../../../shared/replyNews';
 import type { Devices } from '../devices/devices';
 import type { Push } from './pusher';
@@ -27,7 +28,8 @@ interface Deps {
 export function createNotifier({ db, eventTable, devices, push }: Deps) {
   return async (change: Change): Promise<void> => {
     const { before, after } = change;
-    if (!after || !isNews(change)) return;
+    // The host typed this one in themselves; telling them about it is noise.
+    if (!after || byHost(after) || !isNews(change)) return;
     const tokens = await devices.of(after.owner);
     if (!tokens.length) return;
     const { Item } = await db.send(

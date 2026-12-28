@@ -130,6 +130,18 @@
 .texted ion-icon {
   font-size: 1.125rem;
 }
+.answer-for {
+  flex-basis: auto;
+  color: var(--ion-color-primary);
+}
+.row-tools {
+  display: flex;
+  flex-basis: 100%;
+  gap: 1rem;
+}
+.row-tools .texted {
+  flex-basis: auto;
+}
 .texted.is-texted {
   color: var(--yall-good);
 }
