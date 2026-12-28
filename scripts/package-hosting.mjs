@@ -24,6 +24,17 @@ for (const name of readdirSync('node_modules/@resvg')) {
 }
 writeFileSync(`${COMPUTE}/package.json`, JSON.stringify({ type: 'module' }));
 
+// Amplify Hosting hands environment variables to the build, not to the running server, so the
+// ones it reads travel beside it. Without the store ID the invite page has no App Clip banner.
+const SERVER_ENV = ['APPLE_APP_STORE_ID'];
+const serverEnv = SERVER_ENV.filter((name) => process.env[name]);
+writeFileSync(
+  `${COMPUTE}/server.env`,
+  serverEnv.map((name) => `${name}=${process.env[name]}\n`).join(''),
+);
+if (serverEnv.length < SERVER_ENV.length)
+  console.warn(`! unset: ${SERVER_ENV.filter((n) => !process.env[n]).join(', ')}`);
+
 // For the iOS build (scripts/live-config.mjs). Everything here already ships in the web bundle;
 // `custom` (tables, roles) is the server's own business and stays out.
 const { custom: _server, ...outputs } = JSON.parse(readFileSync('amplify_outputs.json', 'utf8'));
