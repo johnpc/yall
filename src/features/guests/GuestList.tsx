@@ -3,15 +3,17 @@ import type { HostEvent } from '../events/eventsApi';
 import { GuestFilter } from './GuestFilter';
 import { PersonRow } from './PersonRow';
 import { useGuestRows } from './useGuestRows';
+import { useWide } from '../../lib/useWide';
 import './GuestList.css';
 
-/** Everyone invited or answering, best news first; folded until the host opens it. */
+/** Everyone invited or answering, best news first. Folded on the phone; open on a wide screen. */
 export function GuestList({ event }: { event: HostEvent }) {
   const { rows, shown, filter, setFilter } = useGuestRows(event);
   const open = isOpen(eventPhase(event, new Date()));
+  const wide = useWide();
   if (!rows.length) return null;
   return (
-    <details className="guest-list">
+    <details className="guest-list" open={wide}>
       <summary>
         <h2>Guest list</h2>
         <span className="muted">

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../../testing/renderApp';
 import { sampleEvent, sampleRsvp } from '../../testing/sampleEvent';
+import { wideScreen } from '../../testing/screen';
 import * as authApi from '../auth/authApi';
 import * as eventsApi from '../events/eventsApi';
 import * as repliesApi from '../events/repliesApi';
@@ -61,6 +62,12 @@ describe('the merged guest list', () => {
     expect(shai).toHaveTextContent('Katharine Greene replied for them');
     expect(screen.getByText('Nudge 1 person who hasn’t replied')).toBeInTheDocument();
     expect(screen.getByText('Awaiting RSVP').previousSibling).toHaveTextContent('1');
+  });
+
+  it('starts open on a wide screen, where there is room for it', async () => {
+    wideScreen();
+    const details = await list();
+    expect(details.open).toBe(true);
   });
 
   it('filters to one answer at a time', async () => {
