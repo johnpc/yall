@@ -1,15 +1,17 @@
 import { IonItem, IonLabel, IonList } from '@ionic/react';
 import { eventPhase, isOpen, timing } from '../../../shared/phase';
 import { GroupTexts } from '../guests/GroupTexts';
+import { useWide } from '../../lib/useWide';
 import type { HostEvent } from './eventsApi';
 import { useEventActions } from './useEventActions';
 
-/** The rarer things a host does with an event, each saying what it does. Folded away. */
+/** The rarer things a host does with an event, each saying what it does. Folded on the phone; open on a wide screen. */
 export function MoreActions({ event }: { event: HostEvent }) {
   const { cancel, destroy } = useEventActions();
   const cancelable = !event.canceled && timing(event, new Date()) !== 'over';
+  const wide = useWide();
   return (
-    <details className="more-actions">
+    <details className="more-actions" open={wide}>
       <summary>More actions</summary>
       <IonList inset lines="full">
         {isOpen(eventPhase(event, new Date())) && <GroupTexts event={event} />}

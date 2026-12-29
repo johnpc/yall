@@ -60,7 +60,8 @@ link to it.
   and in the invite's Invited group alike.
 - **The event page has one guest list** (`src/features/guests/rows.ts`): everyone invited plus
   anyone who replied without being on it, one row each, going → maybe → can't go → no reply, with
-  a filter. It starts folded; the headcount (with "Awaiting RSVP" once there's a list) and "Text N
+  a filter. It starts folded on the phone and open above 48rem (`useWide`, the layout's breakpoint),
+  as does "More actions"; the headcount (with "Awaiting RSVP" once there's a list) and "Text N
   invites" sit above it. Guests join the list only from contacts ("Invite from contacts" under
   "Share Invite Link"); there is no form for typing a name and number. Nudge, remind, repeat,
   cancel and delete live under "More actions", each with a line saying what it does; a canceled

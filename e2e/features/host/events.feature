@@ -37,6 +37,14 @@ Feature: Hosting an event
     Then the guest list shows "Sam Lee" as "Going"
     And they can nudge 1 and remind 1
 
+  Scenario: A computer has room for the guest list and more actions
+    Given a new host signs up as "June Park"
+    And they create "Trivia night" at "Our living room" with the "Campfire" look
+    And they add "Sam Lee" at "989-555-0100" to the guest list
+    Then the guest list and more actions start folded on the phone
+    When they open the event on a computer
+    Then the guest list and more actions start open
+
   Scenario: A friend who answers for someone on the list answers for them
     Given a new host signs up as "June Park"
     And they create "Trivia night" at "Our living room" with the "Campfire" look

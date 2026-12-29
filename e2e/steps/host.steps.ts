@@ -205,6 +205,27 @@ Then(
   },
 );
 
+const folds = (page: Page) => [
+  shown(page).locator('details.guest-list'),
+  shown(page).locator('details.more-actions'),
+];
+
+/** Steps before this may have unfolded them; a fresh load shows how they start. */
+Then('the guest list and more actions start folded on the phone', async ({ page }) => {
+  await page.reload();
+  for (const fold of folds(page)) await expect(fold).not.toHaveAttribute('open');
+});
+
+/** A desktop window, above the layout's 48rem breakpoint; the page reloads so it starts fresh. */
+When('they open the event on a computer', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+});
+
+Then('the guest list and more actions start open', async ({ page }) => {
+  for (const fold of folds(page)) await expect(fold).toHaveAttribute('open', '');
+});
+
 Then('they can nudge {int} and remind {int}', async ({ page }, nudge: number, remind: number) => {
   const more = shown(page).locator('details.more-actions');
   if ((await more.getAttribute('open')) === null) await more.locator('summary').click();

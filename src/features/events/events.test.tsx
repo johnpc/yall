@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderApp, submitForm, tap, typeInto } from '../../testing/renderApp';
 import { sampleEvent } from '../../testing/sampleEvent';
+import { wideScreen } from '../../testing/screen';
 import * as authApi from '../auth/authApi';
 import * as guestsApi from '../guests/guestsApi';
 import { toLocalInput } from './localTime';
@@ -99,6 +100,18 @@ describe('an event', () => {
       'href',
       expect.stringContaining('/e/event-1'),
     );
+  });
+
+  it('folds More actions on the phone and opens it on a wide screen', async () => {
+    renderApp('/events/event-1');
+    await screen.findByText('Ana Ruiz');
+    const more = () => document.querySelector('details.more-actions') as HTMLDetailsElement;
+    expect(more().open).toBe(false);
+    cleanup();
+    wideScreen();
+    renderApp('/events/event-1');
+    await screen.findByText('Ana Ruiz');
+    expect(more().open).toBe(true);
   });
 
   it('cancels on tap, before the server answers', async () => {
